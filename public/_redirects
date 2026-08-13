@@ -1,0 +1,8 @@
+# Redirect all routes to index.html for SPA
+/* /index.html 200
+
+# Static assets should be served directly
+/assets/* /assets/:splat 200
+/static/* /static/:splat 200
+/*.js /:splat.js 200
+/*.css /:splat.css 200
