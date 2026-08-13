@@ -21,11 +21,15 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [currentView, setCurrentView] = useState('home');
 
+  // UPDATED: Use Environment Variable for Backend URL
+  // Falls back to localhost if running locally without a .env file
+  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+
   const handleLoginSubmit = (e) => {
     e.preventDefault();
     setLoginError('');
 
-    fetch('http://localhost:8080/api/admin/login', {
+    fetch(`${API_BASE_URL}/api/admin/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })

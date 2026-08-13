@@ -19,5 +19,9 @@ export default defineConfig({
   },
   preview: {
     port: 4173
+  },
+  // This ensures Vite exposes environment variables to the frontend during the build
+  define: {
+    'import.meta.env.VITE_API_URL': JSON.stringify(process.env.VITE_API_URL)
   }
 })
