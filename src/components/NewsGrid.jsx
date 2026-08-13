@@ -117,8 +117,7 @@ export default function NewsGrid({ isAdmin, onArticleDeleted }) {
                     <p className="text-xs text-gray-600 leading-relaxed mb-4">{item.snippet}</p>
                   </div>
                 </div>
-
-                <div className="p-6 pt-0 flex items-center justify-between border-t border-gray-50 mt-auto pt-4">
+<div className="p-6 flex items-center justify-between border-t border-gray-50 mt-auto pt-4">
                   <span className="text-xs font-bold text-barecks-green flex items-center gap-1">
                     Read Story &rarr;
                   </span>
