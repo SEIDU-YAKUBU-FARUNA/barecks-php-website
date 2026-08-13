@@ -1,13 +1,41 @@
 // components/ImpactSection.jsx
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Award, Zap, Users, Globe } from 'lucide-react';
 
 export default function ImpactSection() {
+  // Animation variants for the cards
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.15, // 0.15s delay between each card appearing
+      },
+    },
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 40 },
+    visible: { 
+      opacity: 1, 
+      y: 0,
+      transition: { duration: 0.6, ease: "easeOut" }
+    },
+  };
+
   return (
-    <section className="py-24 bg-white">
+    <section className="py-24 bg-white overflow-hidden">
       <div className="max-w-7xl mx-auto px-6">
         
-        <div className="text-center max-w-3xl mx-auto mb-16">
+        {/* Header Section - Animated Slide Down */}
+        <motion.div 
+          initial={{ opacity: 0, y: -30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.7, ease: "easeOut" }}
+          className="text-center max-w-3xl mx-auto mb-16"
+        >
           <span className="text-barecks-green text-xs font-bold uppercase tracking-widest">Foundational Milestones</span>
           <h2 className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight mt-2 mb-4">
             Historic Impact & National Significance
@@ -15,12 +43,23 @@ export default function ImpactSection() {
           <p className="text-gray-600 text-sm leading-relaxed">
             Officially commissioned by President Bola Ahmed Tinubu (represented by Vice President Kashim Shettima), BARECKS represents the foundational milestone of launching Africa's first purpose-built clean energy workforce hub.
           </p>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
+        {/* Cards Grid - Animated Staggered Slide Up */}
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.2 }}
+          className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16"
+        >
           
-          <div className="bg-emerald-50/50 p-8 rounded-3xl border border-emerald-100 space-y-4 group hover:shadow-lg transition-shadow">
-            {/* Image from public folder */}
+          {/* Card 1 */}
+          <motion.div 
+            variants={itemVariants}
+            whileHover={{ y: -8, boxShadow: "0px 15px 30px rgba(0,0,0,0.08)" }}
+            className="bg-emerald-50/50 p-8 rounded-3xl border border-emerald-100 space-y-4 transition-all duration-300"
+          >
             <div className="w-full h-56 rounded-2xl overflow-hidden bg-emerald-200/50 mb-2 flex-shrink-0">
               <img 
                 src="/impact1.jpg" 
@@ -42,10 +81,14 @@ export default function ImpactSection() {
             <p className="text-xs md:text-sm text-gray-700 leading-relaxed">
               <strong>Targeted Modules:</strong> These initial students are undergoing intensive practical field training across 4 core areas: Solar PV Theory/Installation, Solar Thermal Plant Configuration, Clean Energy Entrepreneurship, and Professional Safety Ethics.
             </p>
-          </div>
+          </motion.div>
 
-          <div className="bg-emerald-50/50 p-8 rounded-3xl border border-emerald-100 space-y-4 group hover:shadow-lg transition-shadow">
-            {/* Image from public folder */}
+          {/* Card 2 */}
+          <motion.div 
+            variants={itemVariants}
+            whileHover={{ y: -8, boxShadow: "0px 15px 30px rgba(0,0,0,0.08)" }}
+            className="bg-emerald-50/50 p-8 rounded-3xl border border-emerald-100 space-y-4 transition-all duration-300"
+          >
             <div className="w-full h-56 rounded-2xl overflow-hidden bg-emerald-200/50 mb-2 flex-shrink-0">
               <img 
                 src="/impact2.jpg" 
@@ -67,10 +110,14 @@ export default function ImpactSection() {
             <p className="text-xs md:text-sm text-gray-700 leading-relaxed">
               <strong>National Significance:</strong> This makes the Osara facility the central pioneering grounds in West Africa for practical, high-precision testing and manufacturing of clean hydrogen fuel alternatives.
             </p>
-          </div>
+          </motion.div>
 
-          <div className="bg-emerald-50/50 p-8 rounded-3xl border border-emerald-100 space-y-4 group hover:shadow-lg transition-shadow">
-            {/* Image from public folder */}
+          {/* Card 3 */}
+          <motion.div 
+            variants={itemVariants}
+            whileHover={{ y: -8, boxShadow: "0px 15px 30px rgba(0,0,0,0.08)" }}
+            className="bg-emerald-50/50 p-8 rounded-3xl border border-emerald-100 space-y-4 transition-all duration-300"
+          >
             <div className="w-full h-56 rounded-2xl overflow-hidden bg-emerald-200/50 mb-2 flex-shrink-0">
               <img 
                 src="/impact3.jpg" 
@@ -92,10 +139,14 @@ export default function ImpactSection() {
             <p className="text-xs md:text-sm text-gray-700 leading-relaxed">
               <strong>Empowerment Focus:</strong> It has created an inclusive framework where unlettered grandmothers, rural farmers, and vulnerable youth learn alongside university researchers to assemble and maintain community solar grids.
             </p>
-          </div>
+          </motion.div>
 
-          <div className="bg-emerald-50/50 p-8 rounded-3xl border border-emerald-100 space-y-4 group hover:shadow-lg transition-shadow">
-            {/* Image from public folder */}
+          {/* Card 4 */}
+          <motion.div 
+            variants={itemVariants}
+            whileHover={{ y: -8, boxShadow: "0px 15px 30px rgba(0,0,0,0.08)" }}
+            className="bg-emerald-50/50 p-8 rounded-3xl border border-emerald-100 space-y-4 transition-all duration-300"
+          >
             <div className="w-full h-56 rounded-2xl overflow-hidden bg-emerald-200/50 mb-2 flex-shrink-0">
               <img 
                 src="/impact4.jpg" 
@@ -117,9 +168,9 @@ export default function ImpactSection() {
             <p className="text-xs md:text-sm text-gray-700 leading-relaxed">
               <strong>Global Recognition:</strong> The proficiency certificates are globally standardized, putting Kogi State on the map to provide a clean-energy workforce recognized across Africa and Europe.
             </p>
-          </div>
+          </motion.div>
 
-        </div>
+        </motion.div>
 
       </div>
     </section>
