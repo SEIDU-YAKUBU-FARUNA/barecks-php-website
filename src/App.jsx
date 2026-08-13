@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
+import VideoSection from './components/VideoSection'; // ADDED THIS IMPORT
 import Programs from './components/Programs';
 import NewsGrid from './components/NewsGrid';
 import Contact from './components/Contact';
@@ -681,8 +682,11 @@ export default function App() {
         return (
           <>
             <Hero />
-            {/* UPDATED: Passing setCurrentView to About */}
             <About setCurrentView={setCurrentView} />
+            
+            {/* ADDED VIDEO SECTION HERE */}
+            <VideoSection />
+
             <ImpactSection />
             <Programs onExploreCurriculum={() => setCurrentView('curriculum')} />
             <NewsGrid key={refreshKey} isAdmin={false} />
