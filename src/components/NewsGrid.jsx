@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 
 export default function NewsGrid({ isAdmin, onArticleDeleted }) {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedArticle, setSelectedArticle] = useState(null); // State for the full-content modal
-  const [isFullscreen, setIsFullscreen] = useState(false); // State for full-screen toggle
+  const [selectedArticle, setSelectedArticle] = useState(null); 
+  const [isFullscreen, setIsFullscreen] = useState(false); 
+
+  // IMPORTANT FIX: Uses your Vercel Environment Variable for the API
+  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
   const fetchNews = () => {
-    fetch('http://localhost:8080/api/news')
+    fetch(`${API_BASE_URL}/api/news`)
       .then(res => res.json())
       .then(data => {
         setArticles(Array.isArray(data) ? data : []);
@@ -25,10 +29,10 @@ export default function NewsGrid({ isAdmin, onArticleDeleted }) {
   }, [onArticleDeleted]);
 
   const handleDelete = (id, e) => {
-    e.stopPropagation(); // Prevent opening modal when clicking delete
+    e.stopPropagation(); 
     if (!window.confirm("Are you sure you want to delete this article?")) return;
 
-    fetch(`http://localhost:8080/api/admin/news/${id}`, {
+    fetch(`${API_BASE_URL}/api/admin/news/${id}`, {
       method: 'DELETE',
     })
     .then(res => {
@@ -43,26 +47,49 @@ export default function NewsGrid({ isAdmin, onArticleDeleted }) {
   };
 
   return (
-    <section id="news" className="py-24 bg-white relative">
+    <section id="news" className="py-24 bg-white relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-6">
         
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
+        {/* Header Animation */}
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="flex flex-col md:flex-row md:items-end justify-between mb-12"
+        >
           <div>
             <span className="text-barecks-green text-xs font-bold uppercase tracking-widest">Media & Press</span>
             <h2 className="text-3xl font-black text-gray-900 tracking-tight mt-1">Latest Campus News & ECN Updates</h2>
           </div>
           <span className="text-xs text-gray-500 mt-2 md:mt-0 font-medium">Click any news image or headline to read full content</span>
-        </div>
+        </motion.div>
 
         {loading ? (
           <div className="text-center py-12 text-gray-500">Loading latest updates...</div>
         ) : articles.length === 0 ? (
           <div className="text-center py-12 text-gray-500">No news articles published yet. Access the admin portal to publish one.</div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <motion.div 
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.1 }}
+            variants={{
+              hidden: { opacity: 0 },
+              visible: { 
+                opacity: 1,
+                transition: { staggerChildren: 0.1 }
+              }
+            }}
+            className="grid grid-cols-1 md:grid-cols-3 gap-8"
+          >
             {articles.map((item) => (
-              <div 
+              <motion.div 
                 key={item.id} 
+                variants={{
+                  hidden: { opacity: 0, y: 30 },
+                  visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
+                }}
                 onClick={() => { setSelectedArticle(item); setIsFullscreen(false); }}
                 className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between cursor-pointer group"
               >
@@ -104,14 +131,14 @@ export default function NewsGrid({ isAdmin, onArticleDeleted }) {
                     </button>
                   )}
                 </div>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         )}
 
       </div>
 
-      {/* Full Article Reader Modal */}
+      {/* Full Article Reader Modal (Kept the same) */}
       {selectedArticle && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto">
           <div className={`bg-white rounded-2xl shadow-2xl w-full transition-all duration-300 overflow-hidden flex flex-col my-auto ${
@@ -125,7 +152,6 @@ export default function NewsGrid({ isAdmin, onArticleDeleted }) {
                 <h3 className={`font-black mt-1 leading-snug ${isFullscreen ? 'text-lg sm:text-2xl' : 'text-base sm:text-lg'}`}>{selectedArticle.title}</h3>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                {/* Fullscreen Toggle Button */}
                 <button 
                   onClick={() => setIsFullscreen(!isFullscreen)}
                   title={isFullscreen ? "Restore size" : "Expand to fullscreen"}
@@ -152,7 +178,7 @@ export default function NewsGrid({ isAdmin, onArticleDeleted }) {
               </div>
             </div>
 
-            {/* Modal Body with Responsive Text Container */}
+            {/* Modal Body */}
             <div className={`overflow-y-auto space-y-6 flex-1 ${isFullscreen ? 'p-6 sm:p-12 md:p-16' : 'p-6 md:p-8'}`}>
               <div className={`mx-auto ${isFullscreen ? 'max-w-4xl space-y-8' : 'max-w-none space-y-6'}`}>
                 
