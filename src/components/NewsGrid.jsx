@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 
-export default function NewsGrid({ isAdmin, onArticleDeleted }) {
+export default function NewsGrid({ isAdmin, onArticleDeleted, API_BASE_URL: propApiBaseUrl }) {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedArticle, setSelectedArticle] = useState(null); 
   const [isFullscreen, setIsFullscreen] = useState(false); 
 
-  // IMPORTANT FIX: Uses your Vercel Environment Variable for the API
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+  // Ensure we use the URL passed from App.jsx
+  const API_BASE_URL = propApiBaseUrl || import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
   const fetchNews = () => {
     fetch(`${API_BASE_URL}/api/news`)
@@ -44,6 +44,17 @@ export default function NewsGrid({ isAdmin, onArticleDeleted }) {
       }
     })
     .catch(err => console.error(err));
+  };
+
+  const getFullImageUrl = (url) => {
+    if (!url) return '';
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
+    let baseUrl = API_BASE_URL;
+    if (baseUrl.endsWith('/')) baseUrl = baseUrl.slice(0, -1);
+    let cleanUrl = url;
+    if (!cleanUrl.startsWith('/')) cleanUrl = '/' + cleanUrl;
+    if (!cleanUrl.startsWith('/uploads/')) cleanUrl = '/uploads' + cleanUrl;
+    return `${baseUrl}${cleanUrl}`;
   };
 
   return (
@@ -97,7 +108,7 @@ export default function NewsGrid({ isAdmin, onArticleDeleted }) {
                   {item.image_url && item.image_url.trim() !== "" && (
                     <div className="h-48 bg-emerald-950/10 overflow-hidden relative">
                       <img 
-                        src={item.image_url} 
+                        src={getFullImageUrl(item.image_url)} 
                         alt={item.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
@@ -117,7 +128,7 @@ export default function NewsGrid({ isAdmin, onArticleDeleted }) {
                     <p className="text-xs text-gray-600 leading-relaxed mb-4">{item.snippet}</p>
                   </div>
                 </div>
-<div className="p-6 flex items-center justify-between border-t border-gray-50 mt-auto pt-4">
+                <div className="p-6 flex items-center justify-between border-t border-gray-50 mt-auto pt-4">
                   <span className="text-xs font-bold text-barecks-green flex items-center gap-1">
                     Read Story &rarr;
                   </span>
@@ -137,7 +148,7 @@ export default function NewsGrid({ isAdmin, onArticleDeleted }) {
 
       </div>
 
-      {/* Full Article Reader Modal (Kept the same) */}
+      {/* Full Article Reader Modal */}
       {selectedArticle && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto">
           <div className={`bg-white rounded-2xl shadow-2xl w-full transition-all duration-300 overflow-hidden flex flex-col my-auto ${
@@ -153,20 +164,9 @@ export default function NewsGrid({ isAdmin, onArticleDeleted }) {
               <div className="flex items-center gap-2 shrink-0">
                 <button 
                   onClick={() => setIsFullscreen(!isFullscreen)}
-                  title={isFullscreen ? "Restore size" : "Expand to fullscreen"}
                   className="bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs px-3 py-2 rounded-lg font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
                 >
-                  {isFullscreen ? (
-                    <>
-                      <span>Minimize</span>
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25" /></svg>
-                    </>
-                  ) : (
-                    <>
-                      <span>Fullscreen</span>
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
-                    </>
-                  )}
+                  {isFullscreen ? 'Minimize' : 'Fullscreen'}
                 </button>
                 <button 
                   onClick={() => setSelectedArticle(null)}
@@ -184,7 +184,7 @@ export default function NewsGrid({ isAdmin, onArticleDeleted }) {
                 {selectedArticle.image_url && (
                   <div className={`rounded-2xl overflow-hidden bg-gray-100 shadow-sm mx-auto ${isFullscreen ? 'max-h-[60vh] w-full flex items-center justify-center bg-gray-950' : 'max-h-80'}`}>
                     <img 
-                      src={selectedArticle.image_url} 
+                      src={getFullImageUrl(selectedArticle.image_url)} 
                       alt={selectedArticle.title}
                       className={`object-cover ${isFullscreen ? 'max-h-[60vh] w-auto mx-auto' : 'w-full h-full'}`}
                     />
@@ -202,6 +202,19 @@ export default function NewsGrid({ isAdmin, onArticleDeleted }) {
                     {selectedArticle.body || selectedArticle.snippet}
                   </div>
                 </div>
+
+                {selectedArticle.gallery_urls && selectedArticle.gallery_urls.length > 0 && (
+                  <div className="border-t border-gray-200 pt-6 mt-6">
+                    <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">Photo Gallery</h4>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                      {selectedArticle.gallery_urls.map((url, idx) => (
+                        <div key={idx} className="rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow bg-gray-50 border border-gray-100 aspect-square">
+                          <img src={getFullImageUrl(url)} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
               </div>
             </div>

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
-import VideoSection from './components/VideoSection'; // ADDED THIS IMPORT
+import VideoSection from './components/VideoSection';
 import Programs from './components/Programs';
 import NewsGrid from './components/NewsGrid';
 import Contact from './components/Contact';
@@ -22,9 +22,10 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [currentView, setCurrentView] = useState('home');
 
-  // UPDATED: Use Environment Variable for Backend URL
-  // Falls back to localhost if running locally without a .env file
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+  // ✅ SMART LOCAL DEV FIX: If we are on localhost, ALWAYS use localhost backend.
+  // This overrides any accidentally set environment variables during local testing.
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const API_BASE_URL = isLocalhost ? 'http://localhost:8080' : (import.meta.env.VITE_API_URL || 'https://barefoot-renewable-backend.onrender.com');
 
   const handleLoginSubmit = (e) => {
     e.preventDefault();
@@ -40,12 +41,14 @@ export default function App() {
       if (res.ok) {
         setIsAdminLoggedIn(true);
         setShowLoginModal(false);
+        setUsername('');
+        setPassword('');
       } else {
         setLoginError(data.error || 'Invalid credentials');
       }
     })
     .catch(() => {
-      setLoginError('Failed to connect to backend server.');
+      setLoginError('Failed to connect to backend server. Please try again.');
     });
   };
 
@@ -54,13 +57,13 @@ export default function App() {
       <Admin 
         onLogout={() => setIsAdminLoggedIn(false)} 
         onArticleChanged={() => setRefreshKey(prev => prev + 1)}
+        API_BASE_URL={API_BASE_URL}
       />
     );
   }
 
   const renderPageView = () => {
     switch (currentView) {
-      // About Us Dropdown Pages
       case 'about-history':
         return (
           <div className="pt-36 pb-20 max-w-5xl mx-auto px-6 space-y-16">
@@ -260,7 +263,6 @@ export default function App() {
       case 'about-management':
         return (
           <div className="pt-36 pb-20 max-w-5xl mx-auto px-6 space-y-16">
-            {/* Header */}
             <div className="bg-emerald-900 text-white p-10 rounded-3xl shadow-lg text-center relative overflow-hidden">
               <div className="absolute inset-0 bg-black/20 pointer-events-none"></div>
               <div className="relative z-10">
@@ -271,8 +273,6 @@ export default function App() {
                 </p>
               </div>
             </div>
-
-            {/* Management Hero Image Section */}
             <div className="w-full rounded-3xl overflow-hidden shadow-xl border border-gray-200 relative">
               <img 
                 src="/hero-3 - Copy.jpg" 
@@ -284,8 +284,6 @@ export default function App() {
                 <h2 className="text-xl md:text-2xl font-bold text-white">Leadership Team of BARECKS & ECN</h2>
               </div>
             </div>
-
-            {/* Executive Leadership Section (3 Cards) */}
             <div className="space-y-8">
               <div className="flex justify-center">
                 <span className="px-6 py-2 rounded-full bg-emerald-50 text-barecks-green text-xs font-bold uppercase tracking-wider border border-emerald-100">
@@ -293,8 +291,6 @@ export default function App() {
                 </span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-               
-                {/* Card - President of Nigeria */}
                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
                   <div className="p-3 pb-0">
                     <img src="/TINUBU88.jpg" alt="Bola Ahmed Tinubu" className="w-full h-auto object-cover rounded-md border border-gray-100" />
@@ -306,8 +302,6 @@ export default function App() {
                     </p>
                   </div>
                 </div>
-
-                {/* Card - DG ECN */}
                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
                   <div className="p-3 pb-0">
                     <img src="/DG ECN.jpg" alt="Dr. Mustapha Abdullahi" className="w-full h-auto object-cover rounded-md border border-gray-100" />
@@ -319,8 +313,6 @@ export default function App() {
                     </p>
                   </div>
                 </div>
-
-                {/* Card 3 - Executive Member */}
                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
                   <div className="p-3 pb-0">
                     <img src="/third-executive.jpg" alt="Executive Member" className="w-full h-auto object-cover rounded-md border border-gray-100" />
@@ -334,8 +326,6 @@ export default function App() {
                 </div>
               </div>
             </div>
-
-            {/* Management Team Section (5 Cards) */}
             <div className="space-y-8">
               <div className="flex justify-center">
                 <span className="px-6 py-2 rounded-full bg-emerald-50 text-barecks-green text-xs font-bold uppercase tracking-wider border border-emerald-100">
@@ -343,8 +333,6 @@ export default function App() {
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 max-w-7xl mx-auto">
-                
-                {/* Card 1 */}
                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
                   <div className="p-3 pb-0">
                     <img src="/afolabi-rasheed.jpg" alt="Mr. Afolabi Rasheed" className="w-full h-auto object-cover rounded-md border border-gray-100" />
@@ -354,8 +342,6 @@ export default function App() {
                     <p className="text-[9px] text-gray-500 font-medium mt-0.5">Head, Budget & Audit</p>
                   </div>
                 </div>
-
-                {/* Card 2 */}
                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
                   <div className="p-3 pb-0">
                     <img src="/ogundare-ifoluwa.jpg" alt="Mrs. Ogundare Ifoluwa" className="w-full h-auto object-cover rounded-md border border-gray-100" />
@@ -365,8 +351,6 @@ export default function App() {
                     <p className="text-[9px] text-gray-500 font-medium mt-0.5">Head, Human Resources</p>
                   </div>
                 </div>
-
-                {/* Card 3 */}
                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
                   <div className="p-3 pb-0">
                     <img src="/odunodu-wisla.jpg" alt="Mr. Odunodu Wisla" className="w-full h-auto object-cover rounded-md border border-gray-100" />
@@ -376,8 +360,6 @@ export default function App() {
                     <p className="text-[9px] text-gray-500 font-medium mt-0.5">Head, Technical Services</p>
                   </div>
                 </div>
-
-                {/* Card 4 */}
                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
                   <div className="p-3 pb-0">
                     <img src="/dosunmu-olutosin.jpg" alt="Barr. Mrs. Dosunmu Olutosin" className="w-full h-auto object-cover rounded-md border border-gray-100" />
@@ -387,8 +369,6 @@ export default function App() {
                     <p className="text-[9px] text-gray-500 font-medium mt-0.5">Head, Legal Unit</p>
                   </div>
                 </div>
-
-                {/* Card 5 */}
                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
                   <div className="p-3 pb-0">
                     <img src="/fifth-manager.jpg" alt="Manager" className="w-full h-auto object-cover rounded-md border border-gray-100" />
@@ -398,7 +378,6 @@ export default function App() {
                     <p className="text-[9px] text-gray-500 font-medium mt-0.5">Head, Department</p>
                   </div>
                 </div>
-
               </div>
             </div>
           </div>
@@ -485,7 +464,6 @@ export default function App() {
       case 'about-partnership':
         return (
           <div className="pt-36 pb-20 max-w-5xl mx-auto px-6 space-y-16">
-            {/* Header */}
             <div className="bg-emerald-900 text-white p-10 rounded-3xl shadow-lg text-center relative overflow-hidden">
               <div className="absolute inset-0 bg-black/20 pointer-events-none"></div>
               <div className="relative z-10">
@@ -496,8 +474,6 @@ export default function App() {
                 </p>
               </div>
             </div>
-
-            {/* Partnership Hero Image Section */}
             <div className="w-full rounded-3xl overflow-hidden shadow-xl border border-gray-200 relative">
               <img 
                 src="/partnership ecn.jpg" 
@@ -509,8 +485,6 @@ export default function App() {
                 <h2 className="text-xl md:text-2xl font-bold text-white">Strategic Collaborations for a Green Future</h2>
               </div>
             </div>
-            
-            {/* Current Partners Section */}
             <div className="space-y-6">
               <h3 className="text-lg font-bold text-gray-900 text-center">Our Current Partners</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
@@ -526,7 +500,6 @@ export default function App() {
                   <h4 className="font-bold text-gray-900 mt-3">Energy Commission of Nigeria</h4>
                   <p className="text-xs text-gray-500 text-center">Apex Supervisory Body</p>
                 </div>
-                
                 <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center justify-center">
                   <div className="w-32 h-32 rounded-2xl overflow-hidden bg-white flex items-center justify-center p-4 border border-gray-100">
                     <img 
@@ -541,8 +514,6 @@ export default function App() {
                 </div>
               </div>
             </div>
-
-            {/* Call for Future Partners */}
             <div className="bg-emerald-50 border-2 border-dashed border-emerald-300 rounded-2xl p-8 text-center space-y-4">
               <h3 className="text-lg font-bold text-gray-900">🤝 Interested in Partnering with BARECKS?</h3>
               <p className="text-sm text-gray-700 max-w-2xl mx-auto leading-relaxed">
@@ -559,7 +530,6 @@ export default function App() {
           </div>
         );
 
-      // Impact Page View
       case 'impact':
         return (
           <div className="pt-32">
@@ -567,11 +537,9 @@ export default function App() {
           </div>
         );
 
-      // Donation Page View
       case 'donation':
         return <Donation />;
 
-      // Detailed Curriculum View (Triggered by Explore Curriculum)
       case 'curriculum':
         return (
           <div className="pt-36 pb-20 max-w-5xl mx-auto px-6 space-y-10">
@@ -673,7 +641,7 @@ export default function App() {
               <span className="text-barecks-green text-xs font-bold uppercase tracking-widest">Latest Updates</span>
               <h1 className="text-3xl font-black text-gray-900">News & Announcements</h1>
             </div>
-            <NewsGrid key={refreshKey} isAdmin={false} />
+            <NewsGrid key={refreshKey} isAdmin={false} API_BASE_URL={API_BASE_URL} />
           </div>
         );
       case 'contact':
@@ -683,13 +651,10 @@ export default function App() {
           <>
             <Hero />
             <About setCurrentView={setCurrentView} />
-            
-            {/* ADDED VIDEO SECTION HERE */}
             <VideoSection />
-
             <ImpactSection />
             <Programs onExploreCurriculum={() => setCurrentView('curriculum')} />
-            <NewsGrid key={refreshKey} isAdmin={false} />
+            <NewsGrid key={refreshKey} isAdmin={false} API_BASE_URL={API_BASE_URL} />
             <Contact />
           </>
         );
@@ -709,7 +674,6 @@ export default function App() {
       {/* Footer */}
       <footer className="bg-gray-950 text-white py-12 border-t border-gray-800">
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
-          {/* Column 1: Brand Info */}
           <div>
             <h3 className="text-lg font-black tracking-tight mb-3">BARECKS OSARA</h3>
             <p className="text-xs text-gray-400 leading-relaxed">
@@ -717,10 +681,7 @@ export default function App() {
             </p>
           </div>
 
-          {/* Column 2: Quick Links & Social Icons (Spanning 2 columns for proper spacing between links and location) */}
           <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-8">
-            
-            {/* Quick Links Sub-column */}
             <div>
               <h4 className="text-sm font-bold uppercase tracking-wider mb-3 text-barecks-gold">Quick Links</h4>
               <ul className="space-y-2 text-xs text-gray-400">
@@ -733,32 +694,25 @@ export default function App() {
               </ul>
             </div>
 
-            {/* Social Icons & Campus Location Sub-column */}
             <div>
-              {/* Social Icons (Between Quick Links and Location) */}
               <div className="mb-8">
                 <h4 className="text-sm font-bold uppercase tracking-wider mb-3 text-barecks-gold">Follow Us</h4>
                 <div className="flex gap-3">
-                  {/* Facebook */}
                   <a href="###" target="_blank" rel="noopener noreferrer" className="bg-[#1877F2] hover:bg-[#166FE5] p-2.5 rounded-lg transition-colors flex items-center justify-center" aria-label="Facebook">
                     <svg className="w-5 h-5 fill-current text-white" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
                   </a>
-                  {/* Instagram */}
                   <a href="###" target="_blank" rel="noopener noreferrer" className="bg-gradient-to-tr from-[#F9CE34] via-[#E1306C] to-[#833AB4] hover:opacity-90 p-2.5 rounded-lg transition-opacity flex items-center justify-center" aria-label="Instagram">
                     <svg className="w-5 h-5 fill-current text-white" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
                   </a>
-                  {/* X (Twitter) */}
                   <a href="###" target="_blank" rel="noopener noreferrer" className="bg-black hover:bg-gray-900 p-2.5 rounded-lg transition-colors flex items-center justify-center border border-gray-700" aria-label="X (Twitter)">
                     <svg className="w-5 h-5 fill-current text-white" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
                   </a>
-                  {/* YouTube */}
                   <a href="###" target="_blank" rel="noopener noreferrer" className="bg-[#FF0000] hover:bg-[#CC0000] p-2.5 rounded-lg transition-colors flex items-center justify-center" aria-label="YouTube">
                     <svg className="w-5 h-5 fill-current text-white" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
                   </a>
                 </div>
               </div>
 
-              {/* Campus Location Sub-column (Moved here) */}
               <div>
                 <h4 className="text-sm font-bold uppercase tracking-wider mb-3 text-barecks-gold">Campus Location</h4>
                 <p className="text-xs text-gray-400 leading-relaxed">
