@@ -9,6 +9,9 @@ export default function AIChatWidget() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Dynamic API Base URL fallback supporting production and local testing
+  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+
   // Helper function to remove markdown asterisks (*) from the AI text
   const formatMessageText = (text) => {
     if (!text) return '';
@@ -24,8 +27,8 @@ export default function AIChatWidget() {
     setInput('');
     setLoading(true);
 
-    // Call Go backend chat endpoint
-    fetch('http://localhost:8080/api/chat', {
+    // Call Go backend chat endpoint using dynamic API base URL
+    fetch(`${API_BASE_URL}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: userMsg })
@@ -39,7 +42,8 @@ export default function AIChatWidget() {
         setMessages(prev => [...prev, { sender: 'ai', text: data.error || 'Sorry, I encountered an error processing your request.' }]);
       }
     })
-    .catch(() => {
+    .catch((err) => {
+      console.error("Chat fetch error:", err);
       setLoading(false);
       setMessages(prev => [...prev, { sender: 'ai', text: 'Network error connecting to the AI backend service.' }]);
     });
@@ -71,7 +75,7 @@ export default function AIChatWidget() {
                 <h4 className="font-bold text-sm">Virtual Guide | ECN & BARECKS</h4>
               </div>
             </div>
-            
+
             <div className="flex items-center gap-1">
               {/* Fullscreen / Minimize Toggle Button */}
               <button 
@@ -85,7 +89,7 @@ export default function AIChatWidget() {
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
                 )}
               </button>
-              
+
               {/* Close Button */}
               <button 
                 onClick={() => { setIsOpen(false); setIsFullscreen(false); }} 
