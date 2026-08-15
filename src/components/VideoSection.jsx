@@ -1,26 +1,29 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 
 export default function VideoSection() {
-  const videoRef = useRef(null);
-  const videoContainerRef = useRef(null);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const containerRef = useRef(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showOverlay, setShowOverlay] = useState(true);
+
+  // Load the Facebook SDK only once
+  useEffect(() => {
+    if (window.FB) {
+      window.FB.XFBML.parse();
+    }
+  }, []);
 
   const handlePlayClick = () => {
-    if (videoRef.current) {
-      videoRef.current.play();
-      setIsPlaying(true);
+    setShowOverlay(false);
+    // If the Facebook SDK hasn't loaded, trigger it now
+    if (window.FB) {
+      window.FB.XFBML.parse();
     }
-  };
-
-  const handlePause = () => {
-    setIsPlaying(false);
   };
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
-      if (videoContainerRef.current.requestFullscreen) {
-        videoContainerRef.current.requestFullscreen();
+      if (containerRef.current.requestFullscreen) {
+        containerRef.current.requestFullscreen();
         setIsFullscreen(true);
       }
     } else {
@@ -31,8 +34,7 @@ export default function VideoSection() {
     }
   };
 
-  // Listen for fullscreen changes so the icon updates if the user presses ESC key
-  React.useEffect(() => {
+  useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(!!document.fullscreenElement);
     };
@@ -51,26 +53,26 @@ export default function VideoSection() {
         </div>
 
         <div 
-          ref={videoContainerRef}
-          className="relative w-full aspect-video rounded-2xl overflow-hidden shadow-2xl bg-black border border-gray-200 group"
+          ref={containerRef}
+          className="relative w-full aspect-video rounded-2xl overflow-hidden shadow-2xl bg-black border border-gray-200 group flex items-center justify-center"
         >
-          {/* Video Element */}
-          <video
-            ref={videoRef}
-            className="w-full h-full object-cover"
-            poster="/barecks-dg-speech.jpg" 
-            onPause={handlePause}
-            onEnded={handlePause}
-            controls={isPlaying}
+          {/* Facebook Reel Embed */}
+          <div 
+            className="fb-video w-full h-full" 
+            data-href="https://web.facebook.com/reel/1799761238035118" 
+            data-width="100%" 
+            data-height="100%" 
+            data-show-text="false"
           >
-            <source src="/barecks-video.mp4" type="video/mp4" />
-            Your browser does not support the video tag.
-          </video>
+            <blockquote cite="https://web.facebook.com/reel/1799761238035118" className="fb-xfbml-parse-ignore w-full h-full">
+              <a href="https://web.facebook.com/reel/1799761238035118">Watch this Reel on Facebook</a>
+            </blockquote>
+          </div>
 
-          {/* Custom Play Button Overlay (Only visible when paused/stopped) */}
-          {!isPlaying && (
+          {/* Custom Play Button Overlay (Only visible when video has not been played) */}
+          {showOverlay && (
             <div 
-              className="absolute inset-0 flex items-center justify-center bg-black/30 cursor-pointer group transition-all hover:bg-black/40"
+              className="absolute inset-0 flex items-center justify-center bg-black/40 cursor-pointer group transition-all hover:bg-black/50 z-10"
               onClick={handlePlayClick}
             >
               <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-white/90 shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
@@ -85,28 +87,24 @@ export default function VideoSection() {
             </div>
           )}
 
-          {/* Single Custom Fullscreen Toggle Button (Bottom Right) */}
-          {isPlaying && (
-            <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-              <button 
-                onClick={toggleFullscreen}
-                className="p-2 bg-black/60 hover:bg-black/80 text-white rounded-lg backdrop-blur-sm transition-colors"
-                title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-              >
-                {isFullscreen ? (
-                  // Minimize Icon (Collapse)
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5M15 15l5.25 5.25" />
-                  </svg>
-                ) : (
-                  // Enlarge Icon (Expand)
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9.75M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 14.25M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9.75M20.25 20.25h-4.5m4.5 0v-4.5m0 4.5L15 14.25" />
-                  </svg>
-                )}
-              </button>
-            </div>
-          )}
+          {/* Fullscreen Toggle Button (Shows when hovering) */}
+          <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
+            <button 
+              onClick={toggleFullscreen}
+              className="p-2 bg-black/60 hover:bg-black/80 text-white rounded-lg backdrop-blur-sm transition-colors"
+              title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+            >
+              {isFullscreen ? (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5M15 15l5.25 5.25" />
+                </svg>
+              ) : (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9.75M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 14.25M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9.75M20.25 20.25h-4.5m4.5 0v-4.5m0 4.5L15 14.25" />
+                </svg>
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </section>
