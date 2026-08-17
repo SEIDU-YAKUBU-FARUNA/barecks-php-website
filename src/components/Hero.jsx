@@ -7,9 +7,7 @@ export default function Hero() {
     "/hero-1.jpg",
     "/hero-2.jpg",
     "/hero-3.jpg",
-    "/barecks-building.jpg",
     "/hero-4.jpg"
-   
   ];
 
   const [currentIndex, setCurrentIndex] = useState(0);
