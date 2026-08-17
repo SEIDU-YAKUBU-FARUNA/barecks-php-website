@@ -29,13 +29,13 @@ export default function Navbar({ onOpenLogin, currentView, setCurrentView }) {
     <header className="fixed top-0 left-0 w-full z-50 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 sm:h-28 flex items-center justify-between">
         
-        {/* Larger Logo & Brand */}
+        {/* Logo & Brand */}
         <div className="flex items-center gap-3 sm:gap-4 cursor-pointer" onClick={() => handleNavClick('home')}>
-          <div className="w-12 h-12 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-white flex items-center justify-center shadow-md border border-gray-200 p-1">
+          <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full overflow-hidden flex items-center justify-center shrink-0">
             <img 
               src="/ecn-logo.png" 
               alt="BARECKS Logo" 
-              className="w-full h-full object-contain"
+              className="w-full h-full object-cover rounded-full"
             />
           </div>
           <div>
