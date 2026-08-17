@@ -1,20 +1,46 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Hero() {
-  // Static background to match your screenshot
-  const backgroundImage = "/hero-1.jpg"; 
+  // Array of background images from your public folder
+  const images = [
+    "/hero-1.jpg",
+    "/hero-2.jpg",
+    "/hero-3.jpg",
+    "/barecks-building.jpeg",
+    "/hero-4.jpg"
+   
+  ];
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  // Automatically cycle through images every 5 seconds
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentIndex((prevIndex) => (prevIndex + 1) % images.length);
+    }, 5000);
+
+    return () => clearInterval(timer);
+  }, [images.length]);
 
   return (
     <section id="home" className="relative h-screen w-full flex items-center justify-center overflow-hidden bg-emerald-950 pt-20">
       
-      {/* Background Image Layer */}
+      {/* Background Image Layer with Crossfade Animation */}
       <div className="absolute inset-0 z-0 overflow-hidden">
-        <img 
-          src={backgroundImage}
-          alt="BARECKS Hero Background"
-          className="w-full h-full object-cover"
-        />
+        <AnimatePresence mode="popLayout">
+          <motion.img
+            key={currentIndex}
+            src={images[currentIndex]}
+            alt="BARECKS Hero Background"
+            initial={{ opacity: 0, scale: 1.05 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 1.5, ease: "easeInOut" }}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        </AnimatePresence>
+
         {/* Stronger Emerald Tint Overlay to ensure text is perfectly readable */}
         <div className="absolute inset-0 bg-emerald-950/70 z-10"></div>
       </div>
@@ -67,7 +93,7 @@ export default function Hero() {
             href="#programs" 
             className="w-full sm:w-auto px-8 py-4 rounded-xl bg-barecks-gold text-gray-950 font-bold shadow-lg hover:bg-amber-400 transition-all transform hover:-translate-y-0.5"
           >
-             Explore Programs 
+            Explore Programs 
           </a>
           <a 
             href="#about" 
@@ -91,21 +117,21 @@ export default function Hero() {
             whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.05)" }}
             className="border-r border-emerald-800/50 py-2 transition-colors cursor-default rounded-lg"
           >
-            <span className="block text-2xl font-black text-barecks-gold"> 1st in Africa </span>
+            <span className="block text-2xl font-black text-barecks-gold">[ 1st in Africa ]</span>
             <span className="text-xs text-gray-300 uppercase tracking-wider font-medium">Purpose-Built Energy College</span>
           </motion.div>
           <motion.div 
             whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.05)" }}
             className="border-r border-emerald-800/50 py-2 transition-colors cursor-default rounded-lg"
           >
-            <span className="block text-2xl font-black text-barecks-gold"> 50+ Pilot Trainees </span>
+            <span className="block text-2xl font-black text-barecks-gold">[ 50+ Pilot Trainees ]</span>
             <span className="text-xs text-gray-300 uppercase tracking-wider font-medium">Active National Inductees</span>
           </motion.div>
           <motion.div 
             whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.05)" }}
             className="py-2 transition-colors cursor-default rounded-lg"
           >
-            <span className="block text-2xl font-black text-barecks-gold"> 4 Energy Paths </span>
+            <span className="block text-2xl font-black text-barecks-gold">[ 4 Energy Paths ]</span>
             <span className="text-xs text-gray-300 uppercase tracking-wider font-medium">Specialized Technical Tracks</span>
           </motion.div>
         </div>
