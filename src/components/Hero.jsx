@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-export default function Hero() {
+// ✅ Added setCurrentView so the button can trigger navigation
+export default function Hero({ setCurrentView }) {
   // Array of background images from your public folder
   const images = [
     "/hero-1.jpg",
@@ -115,21 +116,25 @@ export default function Hero() {
             whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.05)" }}
             className="border-r border-emerald-800/50 py-2 transition-colors cursor-default rounded-lg"
           >
-            <span className="block text-2xl font-black text-barecks-gold">[ 1st in Africa ]</span>
+            <span className="block text-2xl font-black text-barecks-gold"> 1st in Africa </span>
             <span className="text-xs text-gray-300 uppercase tracking-wider font-medium">Purpose-Built Energy College</span>
           </motion.div>
-          <motion.div 
-            whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.05)" }}
-            className="border-r border-emerald-800/50 py-2 transition-colors cursor-default rounded-lg"
+          
+          {/* ✅ UPDATED MIDDLE STAT TO "HIRE TRAINED INSTALLERS" AND MADE IT A CLICKABLE BUTTON */}
+          <motion.button 
+            onClick={() => setCurrentView('hire-specialist')}
+            whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.15)" }}
+            className="border-r border-emerald-800/50 py-2 transition-colors cursor-pointer rounded-lg w-full"
           >
-            <span className="block text-2xl font-black text-barecks-gold">[ 50+ Pilot Trainees ]</span>
-            <span className="text-xs text-gray-300 uppercase tracking-wider font-medium">Active National Inductees</span>
-          </motion.div>
+            <span className="block text-2xl font-black text-barecks-gold"> Hire Trained Installers </span>
+            <span className="text-xs text-gray-300 uppercase tracking-wider font-medium">Skilled Solar & Energy Experts</span>
+          </motion.button>
+
           <motion.div 
             whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.05)" }}
             className="py-2 transition-colors cursor-default rounded-lg"
           >
-            <span className="block text-2xl font-black text-barecks-gold">[ 4 Energy Paths ]</span>
+            <span className="block text-2xl font-black text-barecks-gold"> 4 Energy Paths </span>
             <span className="text-xs text-gray-300 uppercase tracking-wider font-medium">Specialized Technical Tracks</span>
           </motion.div>
         </div>

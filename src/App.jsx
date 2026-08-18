@@ -11,6 +11,9 @@ import AIChatWidget from './components/AIChatWidget';
 import Admin from './pages/Admin';
 import ImpactSection from './components/ImpactSection';
 import Donation from './components/Donation';
+import HireSpecialist from './pages/HireSpecialist';
+import TestimonialsSection from './components/TestimonialsSection';
+import PartnersSection from './components/PartnersSection';
 
 export default function App() {
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
@@ -266,7 +269,7 @@ export default function App() {
             <div className="bg-emerald-900 text-white p-10 rounded-3xl shadow-lg text-center relative overflow-hidden">
               <div className="absolute inset-0 bg-black/20 pointer-events-none"></div>
               <div className="relative z-10">
-                <span className="text-barecks-gold text-xs font-bold uppercase tracking-widest">Leadership</span>
+              
                 <h1 className="text-3xl md:text-5xl font-black mt-2 mb-4">The Management</h1>
                 <p className="text-sm md:text-base text-emerald-100 max-w-3xl mx-auto leading-relaxed">
                   Guided by seasoned energy administrators, academic researchers, and technical instructors dedicated to rural empowerment.
@@ -280,7 +283,7 @@ export default function App() {
                 className="w-full h-64 md:h-96 object-cover"
               />
               <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-gray-950 via-gray-950/70 to-transparent p-6 text-center">
-                <span className="text-barecks-gold text-xs font-bold uppercase tracking-widest block mb-1">Executive & Management Profile</span>
+               
                 <h2 className="text-xl md:text-2xl font-bold text-white">Leadership Team of BARECKS & ECN</h2>
               </div>
             </div>
@@ -491,7 +494,7 @@ export default function App() {
                 <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center justify-center">
                   <div className="w-32 h-32 rounded-2xl overflow-hidden bg-white flex items-center justify-center p-4 border border-gray-100">
                     <img 
-                      src="/ecn-logo.png" 
+                      src="/ecn-logo2.png" 
                       alt="Energy Commission of Nigeria Logo" 
                       className="w-full h-full object-contain"
                       onError={(e) => { e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="%2300a651" stroke-width="2"%3E%3Crect x="2" y="2" width="20" height="20" rx="4"/%3E%3Ctext x="12" y="16" text-anchor="middle" font-size="8" fill="%2300a651" font-family="sans-serif"%3EECN%3C/text%3E%3C/svg%3E'; }}
@@ -534,6 +537,13 @@ export default function App() {
         return (
           <div className="pt-32">
             <ImpactSection />
+          </div>
+        );
+
+      case 'hire-specialist':
+        return (
+          <div className="pt-28">
+            <HireSpecialist />
           </div>
         );
 
@@ -649,13 +659,16 @@ export default function App() {
       default:
         return (
           <>
-            <Hero />
+            <Hero setCurrentView={setCurrentView} />
             <About setCurrentView={setCurrentView} />
             <VideoSection />
             <ImpactSection />
+            <TestimonialsSection setCurrentView={setCurrentView} />
             <Programs onExploreCurriculum={() => setCurrentView('curriculum')} />
             <NewsGrid key={refreshKey} isAdmin={false} API_BASE_URL={API_BASE_URL} />
+           
             <Contact />
+           <PartnersSection />
           </>
         );
     }
@@ -671,7 +684,7 @@ export default function App() {
       
       {renderPageView()}
       
-      {/* Footer */}
+      {/* Footer without Language Attributes */}
       <footer className="bg-gray-950 text-white py-12 border-t border-gray-800">
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
           <div>
@@ -704,6 +717,7 @@ export default function App() {
                   <a href="###" target="_blank" rel="noopener noreferrer" className="bg-gradient-to-tr from-[#F9CE34] via-[#E1306C] to-[#833AB4] hover:opacity-90 p-2.5 rounded-lg transition-opacity flex items-center justify-center" aria-label="Instagram">
                     <svg className="w-5 h-5 fill-current text-white" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
                   </a>
+                
                   <a href="###" target="_blank" rel="noopener noreferrer" className="bg-black hover:bg-gray-900 p-2.5 rounded-lg transition-colors flex items-center justify-center border border-gray-700" aria-label="X (Twitter)">
                     <svg className="w-5 h-5 fill-current text-white" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
                   </a>
@@ -725,7 +739,7 @@ export default function App() {
         
         <div className="max-w-7xl mx-auto px-6 pt-8 border-t border-gray-900 text-center text-xs text-gray-500">
          Copyright © 2026 Barefoot Renewable Energy College (BARECKS) | All Rights Reserved.
-         <br />Designed by Mr. Seidu Yakubu Faruna ( Corp Member - FC/26A/14427 )
+        
         </div>
       </footer>
 

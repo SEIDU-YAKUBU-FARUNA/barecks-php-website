@@ -81,6 +81,8 @@ export default function Programs({ onExploreCurriculum }) {
             className="px-8 py-4 rounded-xl bg-barecks-green text-white font-bold text-sm shadow-lg hover:bg-emerald-800 transition-all cursor-pointer"
           >
             View Full Curriculum & Certificate Standards
+            <br></br>
+            <span className="text-xs text-gray-200 font-normal">(Enroll For Our Training Programs)</span>
           </button>
         </div>
 
