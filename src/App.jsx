@@ -666,8 +666,9 @@ export default function App() {
             <TestimonialsSection setCurrentView={setCurrentView} />
             <Programs onExploreCurriculum={() => setCurrentView('curriculum')} />
             <NewsGrid key={refreshKey} isAdmin={false} API_BASE_URL={API_BASE_URL} />
-            <PartnersSection />
+            
             <Contact />
+            <PartnersSection />
           </>
         );
     }
