@@ -269,7 +269,7 @@ export default function App() {
             <div className="bg-emerald-900 text-white p-10 rounded-3xl shadow-lg text-center relative overflow-hidden">
               <div className="absolute inset-0 bg-black/20 pointer-events-none"></div>
               <div className="relative z-10">
-              
+                <span className="text-barecks-gold text-xs font-bold uppercase tracking-widest">Leadership</span>
                 <h1 className="text-3xl md:text-5xl font-black mt-2 mb-4">The Management</h1>
                 <p className="text-sm md:text-base text-emerald-100 max-w-3xl mx-auto leading-relaxed">
                   Guided by seasoned energy administrators, academic researchers, and technical instructors dedicated to rural empowerment.
@@ -283,7 +283,7 @@ export default function App() {
                 className="w-full h-64 md:h-96 object-cover"
               />
               <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-gray-950 via-gray-950/70 to-transparent p-6 text-center">
-               
+                <span className="text-barecks-gold text-xs font-bold uppercase tracking-widest block mb-1">Executive & Management Profile</span>
                 <h2 className="text-xl md:text-2xl font-bold text-white">Leadership Team of BARECKS & ECN</h2>
               </div>
             </div>
@@ -666,9 +666,8 @@ export default function App() {
             <TestimonialsSection setCurrentView={setCurrentView} />
             <Programs onExploreCurriculum={() => setCurrentView('curriculum')} />
             <NewsGrid key={refreshKey} isAdmin={false} API_BASE_URL={API_BASE_URL} />
-           
+            <PartnersSection />
             <Contact />
-           <PartnersSection />
           </>
         );
     }
@@ -684,62 +683,98 @@ export default function App() {
       
       {renderPageView()}
       
-      {/* Footer without Language Attributes */}
-      <footer className="bg-gray-950 text-white py-12 border-t border-gray-800">
-        <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
-          <div>
-            <h3 className="text-lg font-black tracking-tight mb-3">BARECKS OSARA</h3>
-            <p className="text-xs text-gray-400 leading-relaxed">
-              Barefoot Renewable Energy College (BARECKS) is a flagship institution of the Energy Commission of Nigeria (ECN) at CUSTECH Osara, Kogi State.
-            </p>
-          </div>
+      {/* 🟢 REVAMPED FOOTER - 4 Columns like screenshot */}
+      <footer className="bg-gray-950 text-white py-16 border-t border-gray-800">
+        <div className="max-w-7xl mx-auto px-6">
+          
+          {/* Main Footer Grid - 4 Columns */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
+            
+            {/* Column 1: Brand & Contact Info */}
+            <div className="space-y-6">
+              {/* ✅ CLOSED GAP: Changed gap-3 to gap-1.5 so they touch closer */}
+              <div className="flex items-center gap-1.5">
+                <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full overflow-hidden flex items-center justify-center shrink-0">
+                  <img src="/ecn-logo.png" alt="BARECKS Logo" className="w-full h-full object-contain" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-lg tracking-tight">BARECKS OSARA</h3>
+                </div>
+              </div>
+              
+              <p className="text-xs text-gray-400 leading-relaxed max-w-xs">
+                Barefoot Renewable Energy College (BARECKS) is a flagship institution of the Energy Commission of Nigeria (ECN) at CUSTECH Osara, Kogi State.
+              </p>
 
-          <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
-              <h4 className="text-sm font-bold uppercase tracking-wider mb-3 text-barecks-gold">Quick Links</h4>
-              <ul className="space-y-2 text-xs text-gray-400">
-                <li><button onClick={() => setCurrentView('home')} className="hover:text-white text-left cursor-pointer">Home Portal</button></li>
-                <li><button onClick={() => setCurrentView('impact')} className="hover:text-white text-left cursor-pointer">Impact & Milestones</button></li>
-                <li><button onClick={() => setCurrentView('programs')} className="hover:text-white text-left cursor-pointer">Technical Tracks</button></li>
-                <li><button onClick={() => setCurrentView('donation')} className="hover:text-white text-left cursor-pointer">Donate</button></li>
-                <li><button onClick={() => setCurrentView('contact')} className="hover:text-white text-left cursor-pointer">Contact Us</button></li>
-                <li><button onClick={() => setShowLoginModal(true)} className="hover:text-white text-left cursor-pointer">Admin Portal Login</button></li>
-              </ul>
-            </div>
-
-            <div>
-              <div className="mb-8">
-                <h4 className="text-sm font-bold uppercase tracking-wider mb-3 text-barecks-gold">Follow Us</h4>
-                <div className="flex gap-3">
-                  <a href="###" target="_blank" rel="noopener noreferrer" className="bg-[#1877F2] hover:bg-[#166FE5] p-2.5 rounded-lg transition-colors flex items-center justify-center" aria-label="Facebook">
-                    <svg className="w-5 h-5 fill-current text-white" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                  </a>
-                  <a href="###" target="_blank" rel="noopener noreferrer" className="bg-gradient-to-tr from-[#F9CE34] via-[#E1306C] to-[#833AB4] hover:opacity-90 p-2.5 rounded-lg transition-opacity flex items-center justify-center" aria-label="Instagram">
-                    <svg className="w-5 h-5 fill-current text-white" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
-                  </a>
-                
-                  <a href="###" target="_blank" rel="noopener noreferrer" className="bg-black hover:bg-gray-900 p-2.5 rounded-lg transition-colors flex items-center justify-center border border-gray-700" aria-label="X (Twitter)">
-                    <svg className="w-5 h-5 fill-current text-white" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-                  </a>
-                  <a href="###" target="_blank" rel="noopener noreferrer" className="bg-[#FF0000] hover:bg-[#CC0000] p-2.5 rounded-lg transition-colors flex items-center justify-center" aria-label="YouTube">
-                    <svg className="w-5 h-5 fill-current text-white" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-                  </a>
+              <div className="space-y-2 pt-2">
+                <div className="flex items-center gap-3 text-gray-300 text-xs">
+                  <span className="text-barecks-gold">✉️</span>
+                  <span>admin@energy.gov.ng</span>
+                </div>
+                <div className="flex items-center gap-3 text-gray-300 text-xs">
+                  <span className="text-barecks-gold">📞</span>
+                  <span>+234 805 1128 884</span>
                 </div>
               </div>
 
-              <div>
-                <h4 className="text-sm font-bold uppercase tracking-wider mb-3 text-barecks-gold">Campus Location</h4>
-                <p className="text-xs text-gray-400 leading-relaxed">
-                  Confluence University of Science and Technology (CUSTECH), Osara Campus, Kogi State, Nigeria.
-                </p>
+              {/* Social Icons */}
+              <div className="flex gap-4 pt-2">
+                <a href="#" className="text-gray-400 hover:text-white transition-colors">
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                </a>
+                <a href="#" className="text-gray-400 hover:text-white transition-colors">
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                </a>
+                <a href="#" className="text-gray-400 hover:text-white transition-colors">
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
               </div>
             </div>
+
+            {/* Column 2: Work with us */}
+            <div>
+              <h4 className="text-sm font-bold uppercase tracking-wider mb-5 text-gray-300">Work with us</h4>
+              <ul className="space-y-3 text-xs text-gray-400">
+                {/* ✅ UPDATED LINK: Takes user to Donation page */}
+                <li><button onClick={() => setCurrentView('donation')} className="hover:text-white transition-colors cursor-pointer">Sponsor Training</button></li>
+                <li><button onClick={() => setCurrentView('programs')} className="hover:text-white transition-colors cursor-pointer">Online Courses</button></li>
+                {/* ✅ REMOVED BORDER: Made it a clean text link */}
+                <li><button onClick={() => setCurrentView('hire-specialist')} className="hover:text-white transition-colors cursor-pointer">Hire Trained Installers</button></li>
+              </ul>
+            </div>
+
+            {/* Column 3: Other Links */}
+            <div>
+              <h4 className="text-sm font-bold uppercase tracking-wider mb-5 text-gray-300">Other Links</h4>
+              <ul className="space-y-3 text-xs text-gray-400">
+                <li><button onClick={() => setCurrentView('home')} className="hover:text-white transition-colors cursor-pointer">Home</button></li>
+                <li><button onClick={() => setCurrentView('impact')} className="hover:text-white transition-colors cursor-pointer">Impact</button></li>
+                <li><button onClick={() => setCurrentView('about-partnership')} className="hover:text-white transition-colors cursor-pointer">Partnership</button></li>
+                <li><button onClick={() => setCurrentView('contact')} className="hover:text-white transition-colors cursor-pointer">Contact</button></li>
+              </ul>
+            </div>
+
+            {/* Column 4: Campus Location */}
+            <div>
+              <h4 className="text-sm font-bold uppercase tracking-wider mb-5 text-gray-300">Campus Location</h4>
+              <p className="text-xs text-gray-400 leading-relaxed">
+                Confluence University of Science and Technology (CUSTECH), Osara Campus, Kogi State, Nigeria.
+              </p>
+            </div>
+
           </div>
-        </div>
-        
-        <div className="max-w-7xl mx-auto px-6 pt-8 border-t border-gray-900 text-center text-xs text-gray-500">
-         Copyright © 2026 Barefoot Renewable Energy College (BARECKS) | All Rights Reserved.
-        
+
+          {/* Bottom Copyright Bar */}
+          <div className="pt-8 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-gray-500">
+            <span>
+              Copyright © 2026 Barefoot Renewable Energy College (BARECKS) | All Rights Reserved.
+            </span>
+            <div className="flex gap-4">
+              <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
+              <a href="#" className="hover:text-white transition-colors">Terms of Use</a>
+            </div>
+          </div>
+          
         </div>
       </footer>
 
@@ -752,54 +787,22 @@ export default function App() {
                 <span className="text-barecks-gold text-xs font-bold uppercase tracking-widest">Restricted Access</span>
                 <h3 className="text-xl font-black">Admin Portal Login</h3>
               </div>
-              <button onClick={() => setShowLoginModal(false)} className="text-gray-400 hover:text-white text-xl font-bold cursor-pointer">
-                &times;
-              </button>
+              <button onClick={() => setShowLoginModal(false)} className="text-gray-400 hover:text-white text-xl font-bold cursor-pointer">&times;</button>
             </div>
-            
             <form onSubmit={handleLoginSubmit} className="p-6 space-y-4">
-              {loginError && (
-                <div className="p-3 bg-red-50 text-red-600 rounded-xl text-xs font-bold border border-red-200">
-                  {loginError}
-                </div>
-              )}
+              {loginError && <div className="p-3 bg-red-50 text-red-600 rounded-xl text-xs font-bold border border-red-200">{loginError}</div>}
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Username</label>
-                <input 
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  placeholder="Enter admin username"
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-barecks-green"
-                />
+                <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} required placeholder="Enter admin username" className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-barecks-green" />
               </div>
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Password</label>
                 <div className="relative">
-                  <input 
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    placeholder="Enter admin password"
-                    className="w-full px-4 py-3 pr-12 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-barecks-green"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 text-xs font-semibold cursor-pointer"
-                  >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
+                  <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="Enter admin password" className="w-full px-4 py-3 pr-12 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-barecks-green" />
+                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 text-xs font-semibold cursor-pointer">{showPassword ? "Hide" : "Show"}</button>
                 </div>
               </div>
-              <button 
-                type="submit"
-                className="w-full py-3.5 bg-barecks-green text-white font-bold rounded-xl text-sm shadow-md hover:bg-emerald-800 transition-all cursor-pointer mt-2"
-              >
-                Authenticate & Enter Dashboard
-              </button>
+              <button type="submit" className="w-full py-3.5 bg-barecks-green text-white font-bold rounded-xl text-sm shadow-md hover:bg-emerald-800 transition-all cursor-pointer mt-2">Authenticate & Enter Dashboard</button>
             </form>
           </div>
         </div>
