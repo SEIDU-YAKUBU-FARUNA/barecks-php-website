@@ -447,7 +447,7 @@ if ($method === 'POST' && $route === 'chat') {
 
     if (!$forceSearch) {
         // STEP 1: Check faq_knowledge.php first (0 tokens used)
-        $faqFile = __DIR__ . '/faq_knowledge.php';
+        $faqFile = dirname(__DIR__) . '/faq_knowledge.php';
         if (is_file($faqFile) && !empty($userKeywords)) {
             $faqText = require $faqFile;
             if (is_string($faqText)) {

@@ -1,0 +1,19 @@
+# Local run: ADMIN_USERNAME=... ADMIN_PASSWORD=... docker compose up --build
+services:
+  web:
+    build: .
+    ports: ["8080:8080"]
+    environment:
+      DB_HOST: db
+      DB_NAME: news_db
+      DB_USER: root
+      DB_PASS: localdev
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    depends_on: [db]
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: localdev
+      MYSQL_DATABASE: news_db
