@@ -3,20 +3,19 @@ import React, { useState } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
+import LeadershipSection from './components/LeadershipSection';
 import VideoSection from './components/VideoSection';
 import Programs from './components/Programs';
-import NewsGrid from './components/NewsGrid';
 import Contact from './components/Contact';
 import AIChatWidget from './components/AIChatWidget';
 import Admin from './pages/Admin';
 import ImpactSection from './components/ImpactSection';
-import Donation from './components/Donation';
 import HireSpecialist from './pages/HireSpecialist';
-import TestimonialsSection from './components/TestimonialsSection';
 import PartnersSection from './components/PartnersSection';
+import BarecksNews from './pages/BarecksNews';
 
 export default function App() {
-  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(() => Boolean(localStorage.getItem('barecks_token')));
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -25,23 +24,31 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [currentView, setCurrentView] = useState('home');
 
-  // ✅ SMART LOCAL DEV FIX: If we are on localhost, ALWAYS use localhost backend.
-  // This overrides any accidentally set environment variables during local testing.
+  // ✅ Uses Vite dev proxy (/barecks-api) on localhost to avoid CORS preflight failures
   const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-  const API_BASE_URL = isLocalhost ? 'http://localhost:8080' : (import.meta.env.VITE_API_URL || 'https://barefoot-renewable-backend.onrender.com');
+  const API_BASE_URL = isLocalhost
+    ? '/barecks-api'
+    : (import.meta.env.VITE_API_URL || 'https://barefoot-renewable-backend.onrender.com');
+
+  const handleLogout = () => {
+    localStorage.removeItem('barecks_token');
+    setIsAdminLoggedIn(false);
+  };
 
   const handleLoginSubmit = (e) => {
     e.preventDefault();
     setLoginError('');
 
-    fetch(`${API_BASE_URL}/api/admin/login`, {
+    fetch(`${API_BASE_URL}/news_app/api.php?route=admin/login`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
     })
     .then(async res => {
       const data = await res.json();
-      if (res.ok) {
+      if (res.ok && data.token) {
+        localStorage.setItem('barecks_token', data.token);
         setIsAdminLoggedIn(true);
         setShowLoginModal(false);
         setUsername('');
@@ -57,8 +64,8 @@ export default function App() {
 
   if (isAdminLoggedIn) {
     return (
-      <Admin 
-        onLogout={() => setIsAdminLoggedIn(false)} 
+      <Admin
+        onLogout={handleLogout}
         onArticleChanged={() => setRefreshKey(prev => prev + 1)}
         API_BASE_URL={API_BASE_URL}
       />
@@ -67,27 +74,26 @@ export default function App() {
 
   const renderPageView = () => {
     switch (currentView) {
+      case 'barecks-news':
+        return <BarecksNews refreshKey={refreshKey} API_BASE_URL={API_BASE_URL} />;
       case 'about-history':
         return (
           <div className="pt-36 pb-20 max-w-5xl mx-auto px-6 space-y-16">
-            {/* Header */}
             <div className="bg-emerald-900 text-white p-10 rounded-3xl shadow-lg text-center relative overflow-hidden">
               <div className="absolute inset-0 bg-black/20 pointer-events-none"></div>
               <div className="relative z-10">
                 <span className="text-barecks-gold text-xs font-bold uppercase tracking-widest">Our Origin Story</span>
                 <h1 className="text-3xl md:text-5xl font-black mt-2 mb-4">History of BARECKS</h1>
                 <p className="text-sm md:text-base text-emerald-100 max-w-3xl mx-auto leading-relaxed">
-                  From a bold vision in 2024 to Africa's first purpose-built barefoot renewable energy college. 
+                  From a bold vision in 2024 to Africa's first purpose-built barefoot renewable energy college.
                   Discover the rapid 24-month journey of bringing the "Barefoot Model" to Nigeria's rural heartland.
                 </p>
               </div>
             </div>
-
-            {/* Hero Image */}
             <div className="w-full rounded-3xl overflow-hidden shadow-xl border border-gray-200 relative">
-              <img 
-                src="/hero-3 - Copy.jpg" 
-                alt="BARECKS History Hero" 
+              <img
+                src="/hero-3 - Copy.jpg"
+                alt="BARECKS History Hero"
                 className="w-full h-64 md:h-96 object-cover"
               />
               <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-gray-950 via-gray-950/70 to-transparent p-6 text-center">
@@ -95,8 +101,6 @@ export default function App() {
                 <h2 className="text-xl md:text-2xl font-bold text-white">Barefoot Renewable Energy College (BARECKS), Osara</h2>
               </div>
             </div>
-
-            {/* Vision Section */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
               <div className="order-2 md:order-1 space-y-4">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-emerald-50 text-barecks-green text-xs font-bold uppercase tracking-wider">
@@ -104,7 +108,7 @@ export default function App() {
                 </div>
                 <h2 className="text-2xl md:text-3xl font-black text-gray-900">The Vision & Inception</h2>
                 <p className="text-sm text-gray-700 leading-relaxed">
-                  The concept for BARECKS emerged as a key strategy of the Federal Government of Nigeria to bridge the country's severe shortage of skilled technical manpower required for the global clean energy transition. 
+                  The concept for BARECKS emerged as a key strategy of the Federal Government of Nigeria to bridge the country's severe shortage of skilled technical manpower required for the global clean energy transition.
                   The project was conceived, driven, and executed by the <strong>Energy Commission of Nigeria (ECN)</strong> under the strategic leadership of its Director-General and CEO, Dr. Mustapha Abdullahi.
                 </p>
                 <div className="bg-gray-50 p-4 rounded-xl border-l-4 border-barecks-gold">
@@ -118,9 +122,9 @@ export default function App() {
               </div>
               <div className="order-1 md:order-2">
                 <div className="rounded-2xl overflow-hidden shadow-xl border border-gray-100">
-                  <img 
-                    src="/TINUBU.jpg" 
-                    alt="Solar Panels and Renewable Energy Vision" 
+                  <img
+                    src="/TINUBU.jpg"
+                    alt="Solar Panels and Renewable Energy Vision"
                     className="w-full h-80 object-cover"
                   />
                   <div className="p-4 bg-gray-50 text-center border-t border-gray-200">
@@ -129,8 +133,6 @@ export default function App() {
                 </div>
               </div>
             </div>
-
-            {/* Groundbreaking & Construction Section */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
               <div className="order-2 md:order-2 space-y-4">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-emerald-50 text-barecks-green text-xs font-bold uppercase tracking-wider">
@@ -146,9 +148,9 @@ export default function App() {
               </div>
               <div className="order-1 md:order-1">
                 <div className="rounded-2xl overflow-hidden shadow-xl border border-gray-100 relative">
-                  <img 
-                    src="/ODODO-AND-DG.jpg" 
-                    alt="Construction site" 
+                  <img
+                    src="/ODODO-AND-DG.jpg"
+                    alt="Construction site"
                     className="w-full h-80 object-cover"
                   />
                   <div className="absolute bottom-0 left-0 right-0 bg-gray-900/80 p-3 text-center">
@@ -157,14 +159,12 @@ export default function App() {
                 </div>
               </div>
             </div>
-
-            {/* Expansion (Green Hydrogen) Section */}
             <div className="bg-gray-50 rounded-3xl p-8 md:p-10 space-y-6 border border-gray-200">
               <div className="flex flex-col md:flex-row gap-8 items-center">
                 <div className="md:w-1/3">
-                  <img 
-                    src="/Hydrogen - Copy.jpg" 
-                    alt="Green Hydrogen" 
+                  <img
+                    src="/Hydrogen - Copy.jpg"
+                    alt="Green Hydrogen"
                     className="w-full h-48 object-cover rounded-2xl shadow-md"
                   />
                 </div>
@@ -179,8 +179,6 @@ export default function App() {
                 </div>
               </div>
             </div>
-
-            {/* Commissioning Section */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
               <div className="order-2 md:order-1 space-y-4">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-barecks-gold/20 text-barecks-gold text-xs font-bold uppercase tracking-wider">
@@ -188,7 +186,7 @@ export default function App() {
                 </div>
                 <h2 className="text-2xl md:text-3xl font-black text-gray-900">The Grand Commissioning</h2>
                 <p className="text-sm text-gray-700 leading-relaxed">
-                  On August 4, 2026, the facility was officially unveiled to the public in a high-profile state ceremony. 
+                  On August 4, 2026, the facility was officially unveiled to the public in a high-profile state ceremony.
                 </p>
                 <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 space-y-2">
                   <h4 className="font-bold text-gray-900 text-xs uppercase tracking-wider">Key Dignitaries Present</h4>
@@ -205,9 +203,9 @@ export default function App() {
               </div>
               <div className="order-1 md:order-2">
                 <div className="rounded-2xl overflow-hidden shadow-xl border border-gray-100 relative">
-                  <img 
-                    src="/hero-1 - Copy.jpg" 
-                    alt="Commissioning ceremony" 
+                  <img
+                    src="/hero-1 - Copy.jpg"
+                    alt="Commissioning ceremony"
                     className="w-full h-80 object-cover"
                   />
                   <div className="absolute bottom-0 left-0 right-0 bg-gray-900/80 p-3 text-center">
@@ -216,8 +214,6 @@ export default function App() {
                 </div>
               </div>
             </div>
-
-            {/* Operational Readiness Section */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-emerald-50 p-8 rounded-2xl border border-emerald-100 space-y-4">
                 <h3 className="text-lg font-black text-gray-900">The First Batch</h3>
@@ -265,7 +261,7 @@ export default function App() {
         );
       case 'about-management':
         return (
-          <div className="pt-36 pb-20 max-w-5xl mx-auto px-6 space-y-16">
+          <div className="pt-36 pb-20 max-w-6xl mx-auto px-6 space-y-16">
             <div className="bg-emerald-900 text-white p-10 rounded-3xl shadow-lg text-center relative overflow-hidden">
               <div className="absolute inset-0 bg-black/20 pointer-events-none"></div>
               <div className="relative z-10">
@@ -276,10 +272,11 @@ export default function App() {
                 </p>
               </div>
             </div>
+
             <div className="w-full rounded-3xl overflow-hidden shadow-xl border border-gray-200 relative">
-              <img 
-                src="/hero-3 - Copy.jpg" 
-                alt="BARECKS Management Team" 
+              <img
+                src="/hero-3 - Copy.jpg"
+                alt="BARECKS Management Team"
                 className="w-full h-64 md:h-96 object-cover"
               />
               <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-gray-950 via-gray-950/70 to-transparent p-6 text-center">
@@ -287,98 +284,60 @@ export default function App() {
                 <h2 className="text-xl md:text-2xl font-bold text-white">Leadership Team of BARECKS & ECN</h2>
               </div>
             </div>
+
             <div className="space-y-8">
               <div className="flex justify-center">
                 <span className="px-6 py-2 rounded-full bg-emerald-50 text-barecks-green text-xs font-bold uppercase tracking-wider border border-emerald-100">
-                  Executive Leadership
+                  INSTITUTIONAL LEADERSHIP AND OVERSIGHT
                 </span>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
+
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-end">
+                <div className="md:col-span-5 bg-white rounded-2xl border border-gray-200 shadow-md overflow-hidden hover:shadow-xl transition-shadow flex flex-col">
                   <div className="p-3 pb-0">
-                    <img src="/TINUBU88.jpg" alt="Bola Ahmed Tinubu" className="w-full h-auto object-cover rounded-md border border-gray-100" />
+                    <img
+                      src="/TINUBU88.jpg"
+                      alt="Bola Ahmed Tinubu"
+                      className="w-full h-80 md:h-[26rem] object-cover object-top rounded-xl border border-gray-100"
+                    />
                   </div>
-                  <div className="p-4 text-center border-t border-gray-100 mt-3">
-                    <h4 className="font-bold text-emerald-700 text-base">Bola Ahmed Tinubu, GCFR</h4>
-                    <p className="text-[10px] sm:text-xs text-gray-700 font-medium mt-1 leading-tight">
+                  <div className="p-5 text-center border-t border-gray-100 mt-3">
+                    <h4 className="font-bold text-emerald-800 text-lg">Bola Ahmed Tinubu, GCFR</h4>
+                    <p className="text-xs text-gray-700 font-medium mt-1 leading-relaxed">
                       President and Commander-in-Chief<br />Federal Republic of Nigeria
                     </p>
                   </div>
                 </div>
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
+
+                <div className="md:col-span-4 bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
                   <div className="p-3 pb-0">
-                    <img src="/DG ECN.jpg" alt="Dr. Mustapha Abdullahi" className="w-full h-auto object-cover rounded-md border border-gray-100" />
+                    <img
+                      src="/minister.jpg"
+                      alt="Dr. Kingsley Tochukwu Udeh, SAN"
+                      className="w-full h-72 md:h-[22rem] object-cover object-top rounded-xl border border-gray-100"
+                    />
                   </div>
                   <div className="p-4 text-center border-t border-gray-100 mt-3">
-                    <h4 className="font-bold text-emerald-700 text-base">Dr. Mustapha Abdullahi</h4>
-                    <p className="text-[10px] sm:text-xs text-gray-700 font-medium mt-1 leading-tight">
+                    <h4 className="font-bold text-emerald-700 text-base">Dr. Kingsley Tochukwu Udeh, SAN</h4>
+                    <p className="text-[11px] sm:text-xs text-gray-700 font-medium mt-1 leading-tight">
+                      Honourable Minister of Innovation, Science and Technology<br />Federal Republic of Nigeria
+                    </p>
+                  </div>
+                </div>
+
+                <div className="md:col-span-3 bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
+                  <div className="p-3 pb-0">
+                    <img
+                      src="/DG ECN.jpg"
+                      alt="Dr. Mustapha Abdullahi"
+                      className="w-full h-64 md:h-[18.5rem] object-cover object-top rounded-xl border border-gray-100"
+                    />
+                  </div>
+                  <div className="p-3.5 text-center border-t border-gray-100 mt-3">
+                    <h4 className="font-bold text-emerald-700 text-sm">Dr. Mustapha Abdullahi</h4>
+                    <p className="text-[10px] text-gray-700 font-medium mt-1 leading-tight">
                       Director General/Chief Executive Officer<br />Energy Commission of Nigeria
                     </p>
-                  </div>
-                </div>
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
-                  <div className="p-3 pb-0">
-                    <img src="/third-executive.jpg" alt="Executive Member" className="w-full h-auto object-cover rounded-md border border-gray-100" />
-                  </div>
-                  <div className="p-4 text-center border-t border-gray-100 mt-3">
-                    <h4 className="font-bold text-emerald-700 text-base">Executive Member</h4>
-                    <p className="text-[10px] sm:text-xs text-gray-700 font-medium mt-1 leading-tight">
-                      Executive Leadership Role<br />Energy Commission of Nigeria
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="space-y-8">
-              <div className="flex justify-center">
-                <span className="px-6 py-2 rounded-full bg-emerald-50 text-barecks-green text-xs font-bold uppercase tracking-wider border border-emerald-100">
-                  Management Team
-                </span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 max-w-7xl mx-auto">
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
-                  <div className="p-3 pb-0">
-                    <img src="/afolabi-rasheed.jpg" alt="Mr. Afolabi Rasheed" className="w-full h-auto object-cover rounded-md border border-gray-100" />
-                  </div>
-                  <div className="p-3 text-center border-t border-gray-100 mt-2">
-                    <h4 className="font-bold text-gray-800 text-xs">Mr. Afolabi Rasheed</h4>
-                    <p className="text-[9px] text-gray-500 font-medium mt-0.5">Head, Budget & Audit</p>
-                  </div>
-                </div>
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
-                  <div className="p-3 pb-0">
-                    <img src="/ogundare-ifoluwa.jpg" alt="Mrs. Ogundare Ifoluwa" className="w-full h-auto object-cover rounded-md border border-gray-100" />
-                  </div>
-                  <div className="p-3 text-center border-t border-gray-100 mt-2">
-                    <h4 className="font-bold text-gray-800 text-xs">Mrs. Ogundare Ifoluwa</h4>
-                    <p className="text-[9px] text-gray-500 font-medium mt-0.5">Head, Human Resources</p>
-                  </div>
-                </div>
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
-                  <div className="p-3 pb-0">
-                    <img src="/odunodu-wisla.jpg" alt="Mr. Odunodu Wisla" className="w-full h-auto object-cover rounded-md border border-gray-100" />
-                  </div>
-                  <div className="p-3 text-center border-t border-gray-100 mt-2">
-                    <h4 className="font-bold text-gray-800 text-xs">Mr. Odunodu Wisla</h4>
-                    <p className="text-[9px] text-gray-500 font-medium mt-0.5">Head, Technical Services</p>
-                  </div>
-                </div>
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
-                  <div className="p-3 pb-0">
-                    <img src="/dosunmu-olutosin.jpg" alt="Barr. Mrs. Dosunmu Olutosin" className="w-full h-auto object-cover rounded-md border border-gray-100" />
-                  </div>
-                  <div className="p-3 text-center border-t border-gray-100 mt-2">
-                    <h4 className="font-bold text-gray-800 text-xs">Barr. Mrs. Dosunmu Olutosin</h4>
-                    <p className="text-[9px] text-gray-500 font-medium mt-0.5">Head, Legal Unit</p>
-                  </div>
-                </div>
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col">
-                  <div className="p-3 pb-0">
-                    <img src="/fifth-manager.jpg" alt="Manager" className="w-full h-auto object-cover rounded-md border border-gray-100" />
-                  </div>
-                  <div className="p-3 text-center border-t border-gray-100 mt-2">
-                    <h4 className="font-bold text-gray-800 text-xs">Management Member</h4>
-                    <p className="text-[9px] text-gray-500 font-medium mt-0.5">Head, Department</p>
                   </div>
                 </div>
               </div>
@@ -478,9 +437,9 @@ export default function App() {
               </div>
             </div>
             <div className="w-full rounded-3xl overflow-hidden shadow-xl border border-gray-200 relative">
-              <img 
-                src="/partnership ecn.jpg" 
-                alt="Partnership and Collaborations" 
+              <img
+                src="/partnership ecn.jpg"
+                alt="Partnership and Collaborations"
                 className="w-full h-64 md:h-96 object-cover"
               />
               <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-gray-950 via-gray-950/70 to-transparent p-6 text-center">
@@ -493,9 +452,9 @@ export default function App() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
                 <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center justify-center">
                   <div className="w-32 h-32 rounded-2xl overflow-hidden bg-white flex items-center justify-center p-4 border border-gray-100">
-                    <img 
-                      src="/ecn-logo2.png" 
-                      alt="Energy Commission of Nigeria Logo" 
+                    <img
+                      src="/ecn-logo2.png"
+                      alt="Energy Commission of Nigeria Logo"
                       className="w-full h-full object-contain"
                       onError={(e) => { e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="%2300a651" stroke-width="2"%3E%3Crect x="2" y="2" width="20" height="20" rx="4"/%3E%3Ctext x="12" y="16" text-anchor="middle" font-size="8" fill="%2300a651" font-family="sans-serif"%3EECN%3C/text%3E%3C/svg%3E'; }}
                     />
@@ -505,9 +464,9 @@ export default function App() {
                 </div>
                 <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center justify-center">
                   <div className="w-32 h-32 rounded-2xl overflow-hidden bg-white flex items-center justify-center p-4 border border-gray-100">
-                    <img 
-                      src="/custech.jpg" 
-                      alt="CUSTECH Logo" 
+                    <img
+                      src="/custech.jpg"
+                      alt="CUSTECH Logo"
                       className="w-full h-full object-contain"
                       onError={(e) => { e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="%2300a651" stroke-width="2"%3E%3Crect x="2" y="2" width="20" height="20" rx="4"/%3E%3Ctext x="12" y="16" text-anchor="middle" font-size="8" fill="%2300a651" font-family="sans-serif"%3ECUSTECH%3C/text%3E%3C/svg%3E'; }}
                     />
@@ -522,7 +481,7 @@ export default function App() {
               <p className="text-sm text-gray-700 max-w-2xl mx-auto leading-relaxed">
                 We welcome collaborations with organizations, institutions, and stakeholders committed to advancing renewable energy education, research, and community development in Nigeria and beyond.
               </p>
-              <button 
+              <button
                 onClick={() => setCurrentView('contact')}
                 className="inline-block px-8 py-3 bg-barecks-green text-white font-bold rounded-xl text-sm shadow-md hover:bg-emerald-800 transition-all cursor-pointer"
               >
@@ -532,24 +491,18 @@ export default function App() {
             </div>
           </div>
         );
-
       case 'impact':
         return (
           <div className="pt-32">
             <ImpactSection />
           </div>
         );
-
       case 'hire-specialist':
         return (
           <div className="pt-28">
             <HireSpecialist />
           </div>
         );
-
-      case 'donation':
-        return <Donation />;
-
       case 'curriculum':
         return (
           <div className="pt-36 pb-20 max-w-5xl mx-auto px-6 space-y-10">
@@ -560,7 +513,6 @@ export default function App() {
                 The Energy Commission of Nigeria (ECN) offers a dual-track curriculum at the Barefoot Renewable Energy College (BARECKS). It combines vocational/field-based technical training for rural and illiterate trainees with advanced scientific research for academic students.
               </p>
             </div>
-
             <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm space-y-6">
               <h3 className="text-xl font-black text-gray-900">The "Barefoot Model" Approach</h3>
               <p className="text-sm text-gray-700 leading-relaxed">
@@ -569,7 +521,6 @@ export default function App() {
               <p className="text-sm text-gray-700 leading-relaxed">
                 The curriculum is divided across several dedicated laboratories and specialized tech modules:
               </p>
-
               <div className="space-y-6 pt-4">
                 <div className="border-l-4 border-barecks-green pl-4 space-y-2">
                   <h4 className="font-bold text-gray-900 text-base">1. Solar & Photovoltaic Technologies</h4>
@@ -579,7 +530,6 @@ export default function App() {
                     <li><strong>Inverter & Power Electronics:</strong> Component-level troubleshooting and repair of solar inverters and charge controllers.</li>
                   </ul>
                 </div>
-
                 <div className="border-l-4 border-barecks-green pl-4 space-y-2">
                   <h4 className="font-bold text-gray-900 text-base">2. Battery Storage & Power Management</h4>
                   <ul className="list-disc list-inside text-xs md:text-sm text-gray-600 space-y-1">
@@ -587,7 +537,6 @@ export default function App() {
                     <li><strong>Mini-Grid Simulation:</strong> Training on hybrid mini-grids, smart metering, and decentralized power distribution.</li>
                   </ul>
                 </div>
-
                 <div className="border-l-4 border-barecks-green pl-4 space-y-2">
                   <h4 className="font-bold text-gray-900 text-base">3. Alternative & Emerging Bioenergies</h4>
                   <ul className="list-disc list-inside text-xs md:text-sm text-gray-600 space-y-1">
@@ -595,7 +544,6 @@ export default function App() {
                     <li><strong>Wind Energy Modules:</strong> Basics of small-scale wind turbine installation and mechanical maintenance.</li>
                   </ul>
                 </div>
-
                 <div className="border-l-4 border-barecks-green pl-4 space-y-2">
                   <h4 className="font-bold text-gray-900 text-base">4. Advanced & Future Energy Technologies</h4>
                   <ul className="list-disc list-inside text-xs md:text-sm text-gray-600 space-y-1">
@@ -606,7 +554,6 @@ export default function App() {
                 </div>
               </div>
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm space-y-3">
                 <h3 className="text-lg font-black text-gray-900">Program Length & Structure</h3>
@@ -618,7 +565,6 @@ export default function App() {
                   <li><strong>Academic & Research Track (CUSTECH Co-program):</strong> Structured for 1 to 2 years of specialized study.</li>
                 </ul>
               </div>
-
               <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm space-y-3">
                 <h3 className="text-lg font-black text-gray-900">Certification Standards</h3>
                 <p className="text-xs md:text-sm text-gray-700 leading-relaxed">
@@ -626,7 +572,6 @@ export default function App() {
                 </p>
               </div>
             </div>
-
             <div className="bg-emerald-50 p-8 rounded-2xl border border-emerald-100 space-y-4">
               <h3 className="text-lg font-black text-gray-900">Selection Process & Enrollment</h3>
               <p className="text-xs md:text-sm text-gray-700 leading-relaxed">
@@ -641,19 +586,8 @@ export default function App() {
             </div>
           </div>
         );
-
       case 'programs':
         return <div className="pt-28"><Programs onExploreCurriculum={() => setCurrentView('curriculum')} /></div>;
-      case 'news':
-        return (
-          <div className="pt-32 pb-16 max-w-7xl mx-auto px-6">
-            <div className="mb-8">
-              <span className="text-barecks-green text-xs font-bold uppercase tracking-widest">Latest Updates</span>
-              <h1 className="text-3xl font-black text-gray-900">News & Announcements</h1>
-            </div>
-            <NewsGrid key={refreshKey} isAdmin={false} API_BASE_URL={API_BASE_URL} />
-          </div>
-        );
       case 'contact':
         return <div className="pt-28"><Contact /></div>;
       default:
@@ -661,12 +595,48 @@ export default function App() {
           <>
             <Hero setCurrentView={setCurrentView} />
             <About setCurrentView={setCurrentView} />
+            <LeadershipSection setCurrentView={setCurrentView} />
             <VideoSection />
             <ImpactSection />
-            <TestimonialsSection setCurrentView={setCurrentView} />
+
+            {/* Hire Solar Skilled Workers Banner */}
+            <section className="py-8 px-4 sm:px-6 bg-white">
+              <div className="max-w-4xl mx-auto relative rounded-2xl overflow-hidden shadow-lg">
+                <img
+                  src="/hire traineed installer.jpg"
+                  alt="BARECKS Trained Solar Specialists"
+                  className="absolute inset-0 w-full h-full object-cover object-[50%_22%]"
+                />
+                <div className="absolute inset-0 bg-emerald-950/60"></div>
+                <div className="relative z-10 py-8 px-5 sm:px-10 text-center space-y-2.5">
+                  <h2 className="text-xl sm:text-2xl md:text-[28px] font-black text-white leading-snug">
+                    Need Solar Skilled Workers
+                    <span className="block text-barecks-gold">
+                      Installers and Technicians ?
+                    </span>
+                  </h2>
+                  <p className="text-[11px] sm:text-xs text-emerald-50/95 max-w-xl mx-auto leading-relaxed">
+                    BARECKS provides highly trained and certified solar energy specialists for hire. Our pool of professionals includes installation technicians, solar panel engineers, and energy consultants ready to help you scale your projects.
+                  </p>
+                  <div className="pt-1">
+                    <button
+                      onClick={() => setCurrentView('hire-specialist')}
+                      className="px-5 py-2 bg-barecks-gold text-gray-950 font-bold rounded-lg text-xs shadow hover:bg-yellow-400 transition-all cursor-pointer"
+                    >
+                      Hire Trained Installers
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
             <Programs onExploreCurriculum={() => setCurrentView('curriculum')} />
-            <NewsGrid key={refreshKey} isAdmin={false} API_BASE_URL={API_BASE_URL} />
-            
+            <BarecksNews
+              refreshKey={refreshKey}
+              API_BASE_URL={API_BASE_URL}
+              limit={3}
+              onViewAll={() => setCurrentView('barecks-news')}
+            />
             <Contact />
             <PartnersSection />
           </>
@@ -676,24 +646,18 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-white font-sans text-gray-900 relative">
-      <Navbar 
-        onOpenLogin={() => setShowLoginModal(true)} 
-        currentView={currentView} 
-        setCurrentView={setCurrentView} 
+      <Navbar
+        onOpenLogin={() => setShowLoginModal(true)}
+        currentView={currentView}
+        setCurrentView={setCurrentView}
       />
-      
+
       {renderPageView()}
-      
-      {/* 🟢 REVAMPED FOOTER - 4 Columns like screenshot */}
+
       <footer className="bg-gray-950 text-white py-16 border-t border-gray-800">
         <div className="max-w-7xl mx-auto px-6">
-          
-          {/* Main Footer Grid - 4 Columns */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
-            
-            {/* Column 1: Brand & Contact Info */}
             <div className="space-y-6">
-              {/* ✅ CLOSED GAP: Changed gap-3 to gap-1.5 so they touch closer */}
               <div className="flex items-center gap-1.5">
                 <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full overflow-hidden flex items-center justify-center shrink-0">
                   <img src="/ecn-logo.png" alt="BARECKS Logo" className="w-full h-full object-contain" />
@@ -702,11 +666,9 @@ export default function App() {
                   <h3 className="font-bold text-lg tracking-tight">BARECKS OSARA</h3>
                 </div>
               </div>
-              
               <p className="text-xs text-gray-400 leading-relaxed max-w-xs">
                 Barefoot Renewable Energy College (BARECKS) is a flagship institution of the Energy Commission of Nigeria (ECN) at CUSTECH Osara, Kogi State.
               </p>
-
               <div className="space-y-2 pt-2">
                 <div className="flex items-center gap-3 text-gray-300 text-xs">
                   <span className="text-barecks-gold">✉️</span>
@@ -717,8 +679,6 @@ export default function App() {
                   <span>+234 805 1128 884</span>
                 </div>
               </div>
-
-              {/* Social Icons */}
               <div className="flex gap-4 pt-2">
                 <a href="#" className="text-gray-400 hover:text-white transition-colors">
                   <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
@@ -731,20 +691,13 @@ export default function App() {
                 </a>
               </div>
             </div>
-
-            {/* Column 2: Work with us */}
             <div>
               <h4 className="text-sm font-bold uppercase tracking-wider mb-5 text-gray-300">Work with us</h4>
               <ul className="space-y-3 text-xs text-gray-400">
-                {/* ✅ UPDATED LINK: Takes user to Donation page */}
-                <li><button onClick={() => setCurrentView('donation')} className="hover:text-white transition-colors cursor-pointer">Sponsor Training</button></li>
                 <li><button onClick={() => setCurrentView('programs')} className="hover:text-white transition-colors cursor-pointer">Online Courses</button></li>
-                {/* ✅ REMOVED BORDER: Made it a clean text link */}
                 <li><button onClick={() => setCurrentView('hire-specialist')} className="hover:text-white transition-colors cursor-pointer">Hire Trained Installers</button></li>
               </ul>
             </div>
-
-            {/* Column 3: Other Links */}
             <div>
               <h4 className="text-sm font-bold uppercase tracking-wider mb-5 text-gray-300">Other Links</h4>
               <ul className="space-y-3 text-xs text-gray-400">
@@ -752,20 +705,24 @@ export default function App() {
                 <li><button onClick={() => setCurrentView('impact')} className="hover:text-white transition-colors cursor-pointer">Impact</button></li>
                 <li><button onClick={() => setCurrentView('about-partnership')} className="hover:text-white transition-colors cursor-pointer">Partnership</button></li>
                 <li><button onClick={() => setCurrentView('contact')} className="hover:text-white transition-colors cursor-pointer">Contact</button></li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginModal(true)}
+                    className="hover:text-white transition-colors cursor-pointer"
+                  >
+                    Admin Portal
+                  </button>
+                </li>
               </ul>
             </div>
-
-            {/* Column 4: Campus Location */}
             <div>
               <h4 className="text-sm font-bold uppercase tracking-wider mb-5 text-gray-300">Campus Location</h4>
               <p className="text-xs text-gray-400 leading-relaxed">
                 Confluence University of Science and Technology (CUSTECH), Osara Campus, Kogi State, Nigeria.
               </p>
             </div>
-
           </div>
-
-          {/* Bottom Copyright Bar */}
           <div className="pt-8 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-gray-500">
             <span>
               Copyright © 2026 Barefoot Renewable Energy College (BARECKS) | All Rights Reserved.
@@ -775,11 +732,9 @@ export default function App() {
               <a href="#" className="hover:text-white transition-colors">Terms of Use</a>
             </div>
           </div>
-          
         </div>
       </footer>
 
-      {/* Login Pop-up Modal */}
       {showLoginModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-100">
@@ -799,8 +754,8 @@ export default function App() {
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Password</label>
                 <div className="relative">
-                  <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="Enter admin password" className="w-full px-4 py-3 pr-12 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-barecks-green" />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 text-xs font-semibold cursor-pointer">{showPassword ? "Hide" : "Show"}</button>
+                  <input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="Enter admin password" className="w-full px-4 py-3 pr-12 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-barecks-green" />
+                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 text-xs font-semibold cursor-pointer">{showPassword ? 'Hide' : 'Show'}</button>
                 </div>
               </div>
               <button type="submit" className="w-full py-3.5 bg-barecks-green text-white font-bold rounded-xl text-sm shadow-md hover:bg-emerald-800 transition-all cursor-pointer mt-2">Authenticate & Enter Dashboard</button>
@@ -809,7 +764,7 @@ export default function App() {
         </div>
       )}
 
-      <AIChatWidget />
-    </div> 
+      <AIChatWidget API_BASE_URL={API_BASE_URL} />
+    </div>
   );
 }

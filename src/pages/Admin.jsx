@@ -1,326 +1,682 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  LogOut,
+  Image as ImageIcon,
+  Link as LinkIcon,
+  X,
+  ExternalLink,
+  RefreshCw,
+} from 'lucide-react';
 
-export default function Admin({ onLogout, onArticleChanged, API_BASE_URL: propApiBaseUrl }) {
+const MAX_COVER_PHOTOS = 1;
+const MAX_GALLERY_PHOTOS = 9;
+const MAX_TOTAL_PHOTOS = MAX_COVER_PHOTOS + MAX_GALLERY_PHOTOS;
+
+const EMPTY_FORM = {
+  title: '',
+  summary: '',
+  content: '',
+  category: 'ECN Update',
+  external_url: '',
+  status: 'published',
+  links: [{ label: '', url: '' }],
+  coverFile: null,
+  existingCoverUrl: '',
+  galleryFiles: [],
+  galleryCaptions: [],
+  existingGallery: [],
+};
+
+async function parseJsonSafe(res) {
+  const text = await res.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { error: `Unexpected server response (HTTP ${res.status}).` };
+  }
+}
+
+export default function Admin({ onLogout, onArticleChanged, API_BASE_URL }) {
   const [articles, setArticles] = useState([]);
-  const [loading, setLoading] = useState(true);
-  
-  // Form State
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
   const [editingId, setEditingId] = useState(null);
-  const [title, setTitle] = useState('');
-  const [snippet, setSnippet] = useState('');
-  const [body, setBody] = useState('');
-  const [category, setCategory] = useState('Press Release');
-  const [imageUrl, setImageUrl] = useState('');
-  const [galleryImages, setGalleryImages] = useState([]);
-  const [galleryFiles, setGalleryFiles] = useState([]);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [fileInputKey, setFileInputKey] = useState(0);
 
-  const API_BASE_URL = propApiBaseUrl || import.meta.env.VITE_API_URL || 'http://localhost:8080';
+  const getToken = () => localStorage.getItem('barecks_token') || '';
 
-  const getFullImageUrl = (url) => {
-    if (!url) return '';
-    if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    let baseUrl = API_BASE_URL;
-    if (baseUrl.endsWith('/')) baseUrl = baseUrl.slice(0, -1);
-    let cleanUrl = url;
-    if (!cleanUrl.startsWith('/')) cleanUrl = '/' + cleanUrl;
-    if (!cleanUrl.startsWith('/uploads/')) cleanUrl = '/uploads' + cleanUrl;
-    return `${baseUrl}${cleanUrl}`;
+  const authHeaders = () => {
+    const token = getToken();
+    return token ? { Authorization: `Bearer ${token}` } : {};
   };
+
+  const handleUnauthorized = useCallback(
+    (res) => {
+      if (res.status === 401) {
+        localStorage.removeItem('barecks_token');
+        setError('Session expired. Please log in again.');
+        if (onLogout) onLogout();
+        return true;
+      }
+      return false;
+    },
+    [onLogout]
+  );
+
+  const fetchArticles = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch(`${API_BASE_URL}/news_app/api.php?route=news&include_drafts=1`, {
+        credentials: 'include',
+        headers: authHeaders(),
+      });
+      if (handleUnauthorized(res)) return;
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(data.error || 'Failed to load news');
+      setArticles(Array.isArray(data.articles) ? data.articles : []);
+    } catch (err) {
+      setError(err.message || 'Could not load articles.');
+    } finally {
+      setLoading(false);
+    }
+  }, [API_BASE_URL, handleUnauthorized]);
 
   useEffect(() => {
     fetchArticles();
-  }, []);
-
-  const fetchArticles = () => {
-    fetch(`${API_BASE_URL}/api/news`)
-      .then(res => res.json())
-      .then(data => {
-        setArticles(Array.isArray(data) ? data : []);
-        setLoading(false);
-      })
-      .catch(err => console.error(err));
-  };
+  }, [fetchArticles]);
 
   const resetForm = () => {
     setEditingId(null);
-    setTitle('');
-    setSnippet('');
-    setBody('');
-    setCategory('Press Release');
-    setImageUrl('');
-    setGalleryImages([]);
-    setGalleryFiles([]);
+    setForm(EMPTY_FORM);
+    setFileInputKey((k) => k + 1);
   };
 
-  const handleImageUpload = async (file) => {
-    if (!file) return;
-    const formData = new FormData();
-    formData.append('image', file);
+  const startEdit = (article) => {
+    setEditingId(article.id);
+    setNotice('');
+    setError('');
+    setFileInputKey((k) => k + 1);
+    setForm({
+      title: article.title || '',
+      summary: article.summary || '',
+      content: article.content || '',
+      category: article.category || 'ECN Update',
+      external_url: article.external_url || '',
+      status: article.status || 'published',
+      links:
+        Array.isArray(article.links) && article.links.length > 0
+          ? article.links.map((l) => ({ label: l.label || '', url: l.url || '' }))
+          : [{ label: '', url: '' }],
+      coverFile: null,
+      existingCoverUrl: article.cover_image || '',
+      galleryFiles: [],
+      galleryCaptions: [],
+      existingGallery: Array.isArray(article.gallery)
+        ? article.gallery.slice(0, MAX_GALLERY_PHOTOS)
+        : [],
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
+  const addLinkRow = () => {
+    setForm((prev) => ({
+      ...prev,
+      links: [...prev.links, { label: '', url: '' }],
+    }));
+  };
+
+  const updateLinkRow = (index, field, value) => {
+    setForm((prev) => {
+      const next = [...prev.links];
+      next[index] = { ...next[index], [field]: value };
+      return { ...prev, links: next };
+    });
+  };
+
+  const removeLinkRow = (index) => {
+    setForm((prev) => {
+      const next = prev.links.filter((_, i) => i !== index);
+      return { ...prev, links: next.length ? next : [{ label: '', url: '' }] };
+    });
+  };
+
+  const handleGallerySelect = (e) => {
+    const selected = Array.from(e.target.files || []);
+    const remaining = Math.max(0, MAX_GALLERY_PHOTOS - form.existingGallery.length);
+
+    if (selected.length > remaining) {
+      setError(
+        `Gallery limit is ${MAX_GALLERY_PHOTOS} photos (plus ${MAX_COVER_PHOTOS} cover photo = ${MAX_TOTAL_PHOTOS} max). You can add up to ${remaining} more.`
+      );
+    } else {
+      setError('');
+    }
+
+    const files = selected.slice(0, remaining);
+    setForm((prev) => ({
+      ...prev,
+      galleryFiles: files,
+      galleryCaptions: files.map((_, i) => prev.galleryCaptions[i] || ''),
+    }));
+  };
+
+  const updateGalleryCaption = (index, value) => {
+    setForm((prev) => {
+      const captions = [...prev.galleryCaptions];
+      captions[index] = value;
+      return { ...prev, galleryCaptions: captions };
+    });
+  };
+
+  const handleDeleteGalleryImage = async (galleryId) => {
+    setError('');
+    setNotice('');
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/upload`, {
-        method: 'POST',
-        body: formData,
+      const res = await fetch(`${API_BASE_URL}/news_app/api.php?route=news/gallery&id=${galleryId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: authHeaders(),
       });
-      const data = await res.json();
-      if (res.ok) {
-        setImageUrl(data.image_url);
-        alert('Main image uploaded!');
-      } else {
-        alert('Failed to upload image: ' + data.error);
-      }
+      if (handleUnauthorized(res)) return;
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(data.error || 'Failed to delete gallery photo');
+
+      setForm((prev) => ({
+        ...prev,
+        existingGallery: prev.existingGallery.filter((g) => g.id !== galleryId),
+      }));
+      setNotice('Gallery photo removed.');
+      await fetchArticles();
+      if (onArticleChanged) onArticleChanged();
     } catch (err) {
-      alert('Error uploading image');
+      setError(err.message || 'Could not remove gallery photo.');
     }
-  };
-
-  const handleGalleryUpload = async (files) => {
-    if (!files || files.length === 0) return;
-    if (galleryImages.length + files.length > 10) {
-      alert("You can only upload a maximum of 10 gallery images.");
-      return;
-    }
-
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const formData = new FormData();
-      formData.append('image', file);
-
-      try {
-        const res = await fetch(`${API_BASE_URL}/api/admin/upload`, {
-          method: 'POST',
-          body: formData,
-        });
-        const data = await res.json();
-        if (res.ok) {
-          setGalleryImages(prev => [...prev, data.image_url]);
-        }
-      } catch (err) {
-        console.error("Error uploading gallery image", err);
-      }
-    }
-    alert("Gallery images uploaded successfully!");
-  };
-
-  const handleGalleryFileChange = (e) => {
-    setGalleryFiles(Array.from(e.target.files));
-  };
-
-  const submitGallery = () => {
-    if (galleryFiles.length > 0) {
-      handleGalleryUpload(galleryFiles);
-      setGalleryFiles([]); 
-    }
-  };
-
-  const removeGalleryImage = (index) => {
-    const updated = galleryImages.filter((_, i) => i !== index);
-    setGalleryImages(updated);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const payload = { 
-      title, 
-      snippet, 
-      body, 
-      category, 
-      image_url: imageUrl, 
-      gallery_urls: galleryImages 
-    };
-    
-    const method = editingId ? 'PUT' : 'POST';
-    const url = editingId ? `${API_BASE_URL}/api/admin/news/${editingId}` : `${API_BASE_URL}/api/admin/news`;
+    setError('');
+    setNotice('');
 
+    if (!form.title.trim() || !form.content.trim()) {
+      setError('Title and content are required.');
+      return;
+    }
+
+    if (form.existingGallery.length + form.galleryFiles.length > MAX_GALLERY_PHOTOS) {
+      setError(
+        `Gallery limit is ${MAX_GALLERY_PHOTOS} photos (plus ${MAX_COVER_PHOTOS} cover photo = ${MAX_TOTAL_PHOTOS} max).`
+      );
+      return;
+    }
+
+    const cleanedLinks = form.links
+      .map((l) => ({ label: l.label.trim(), url: l.url.trim() }))
+      .filter((l) => l.label && l.url);
+
+    const fd = new FormData();
+    fd.append('title', form.title.trim());
+    fd.append('summary', form.summary.trim());
+    fd.append('content', form.content.trim());
+    fd.append('category', form.category.trim() || 'ECN Update');
+    fd.append('external_url', form.external_url.trim());
+    fd.append('status', form.status);
+    fd.append('links', JSON.stringify(cleanedLinks));
+
+    if (form.coverFile) {
+      fd.append('cover_image', form.coverFile);
+    }
+
+    form.galleryFiles.forEach((file, idx) => {
+      fd.append('gallery[]', file);
+      fd.append('gallery_captions[]', (form.galleryCaptions[idx] || '').trim());
+    });
+
+    const endpoint = editingId
+      ? `${API_BASE_URL}/news_app/api.php?route=news&id=${editingId}`
+      : `${API_BASE_URL}/news_app/api.php?route=news`;
+
+    setSaving(true);
     try {
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        credentials: 'include',
+        headers: authHeaders(),
+        body: fd,
       });
-      if (res.ok) {
-        alert(editingId ? 'Article updated!' : 'Article published!');
-        resetForm();
-        fetchArticles();
-        if (onArticleChanged) onArticleChanged();
-      } else {
-        alert('Failed to save article.');
-      }
+      if (handleUnauthorized(res)) return;
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(data.error || 'Failed to save article');
+
+      setNotice(editingId ? 'News article updated.' : 'News article published.');
+      resetForm();
+      await fetchArticles();
+      if (onArticleChanged) onArticleChanged();
     } catch (err) {
-      alert('Error connecting to backend.');
+      setError(err.message || 'Error saving article.');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleEditClick = (article) => {
-    setEditingId(article.id);
-    setTitle(article.title);
-    setSnippet(article.snippet);
-    setBody(article.body);
-    setCategory(article.category);
-    setImageUrl(article.image_url || '');
-    setGalleryImages(Array.isArray(article.gallery_urls) ? article.gallery_urls : []);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this article?")) return;
+  const handleDeleteArticle = async (id) => {
+    if (!window.confirm('Delete this news article and its gallery?')) return;
+    setError('');
+    setNotice('');
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/news/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        alert('Article deleted.');
-        fetchArticles();
-        if (onArticleChanged) onArticleChanged();
-      } else {
-        alert('Failed to delete.');
-      }
+      const res = await fetch(`${API_BASE_URL}/news_app/api.php?route=news&id=${id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: authHeaders(),
+      });
+      if (handleUnauthorized(res)) return;
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(data.error || 'Failed to delete article');
+
+      if (editingId === id) resetForm();
+      setNotice('Article deleted.');
+      await fetchArticles();
+      if (onArticleChanged) onArticleChanged();
     } catch (err) {
-      alert('Error connecting.');
+      setError(err.message || 'Could not delete article.');
     }
   };
+
+  const handleLogoutClick = () => {
+    localStorage.removeItem('barecks_token');
+    if (onLogout) onLogout();
+  };
+
+  const galleryCountInForm = form.existingGallery.length + form.galleryFiles.length;
+  const coverCountInForm = form.coverFile || form.existingCoverUrl ? 1 : 0;
 
   return (
-    <div className="min-h-screen bg-gray-50 pt-28 pb-20 px-6">
-      <div className="max-w-4xl mx-auto space-y-12">
-        
-        {/* Admin Header */}
-        <div className="bg-gray-900 text-white p-8 rounded-3xl shadow-lg flex justify-between items-center">
-          <div>
-            <span className="text-barecks-gold text-xs font-bold uppercase tracking-widest">Secure Control Panel</span>
-            <h1 className="text-2xl md:text-3xl font-black mt-1">Admin Publishing & Management</h1>
-          </div>
-          <button onClick={onLogout} className="bg-red-500 hover:bg-red-600 px-6 py-2.5 rounded-xl font-bold text-sm transition-all cursor-pointer">
-            Logout Portal
+    <div className="min-h-screen bg-gray-50 text-gray-900">
+      <header className="bg-emerald-950 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-4 shadow">
+        <div>
+          <span className="text-barecks-gold text-xs font-bold uppercase tracking-widest">
+            BARECKS & ECN CMS
+          </span>
+          <h1 className="text-xl font-black">News & Gallery Admin Dashboard</h1>
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={fetchArticles}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer"
+          >
+            <RefreshCw className="w-4 h-4" /> Refresh
+          </button>
+          <button
+            type="button"
+            onClick={handleLogoutClick}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-xs font-bold cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" /> Logout
           </button>
         </div>
+      </header>
 
-        {/* Publish / Edit Form */}
-        <div className="bg-white p-8 rounded-3xl shadow-lg border border-gray-100">
-          <h2 className="text-xl font-black text-gray-900 mb-6">{editingId ? 'Edit Announcement' : 'Publish New Announcement'}</h2>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            
-            <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Headline</label>
-              <input type="text" value={title} onChange={e => setTitle(e.target.value)} required className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-barecks-green" placeholder="e.g., ECN Impacts New Solar Laboratories..." />
-            </div>
+      <main className="max-w-6xl mx-auto px-6 py-8 space-y-8">
+        {error && (
+          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-semibold">
+            {error}
+          </div>
+        )}
+        {notice && (
+          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold">
+            {notice}
+          </div>
+        )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Category Tag</label>
-                <select value={category} onChange={e => setCategory(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-barecks-green bg-white">
-                  <option value="Press Release">Press Release</option>
-                  <option value="Impact Story">Impact Story</option>
-                  <option value="Partnership">Partnership</option>
-                  <option value="Event">Event</option>
-                </select>
-              </div>
-              
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Feature Image Upload</label>
-                <div className="flex items-center gap-4">
-                  <label className="cursor-pointer px-4 py-2 bg-barecks-green/10 text-barecks-green rounded-xl text-xs font-bold hover:bg-barecks-green/20 transition-colors">
-                    Choose file
-                    <input type="file" accept="image/*" onChange={e => handleImageUpload(e.target.files[0])} className="hidden" />
-                  </label>
-                  {imageUrl && <span className="text-xs text-green-600 font-bold truncate max-w-[150px]">✅ Uploaded</span>}
-                </div>
-                {imageUrl && (
-                  <div className="mt-2">
-                    <img 
-                      src={getFullImageUrl(imageUrl)} 
-                      alt="Main image preview" 
-                      className="h-20 w-auto object-cover rounded-lg border border-gray-200"
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Short Summary Snippet</label>
-              <textarea rows="2" value={snippet} onChange={e => setSnippet(e.target.value)} required className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-barecks-green" placeholder="Brief summary for preview cards..."></textarea>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Full Content Body</label>
-              <textarea rows="6" value={body} onChange={e => setBody(e.target.value)} required className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-barecks-green" placeholder="Write full press release details here..."></textarea>
-            </div>
-
-            {/* OPTIONAL GALLERY SECTION */}
-            <div className="pt-4 border-t border-gray-100">
-              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Optional Gallery (Max 10 Images)</label>
-              <div className="flex flex-wrap gap-4 items-end">
-                <div className="flex-1 min-w-[200px]">
-                   <input type="file" multiple accept="image/*" onChange={handleGalleryFileChange} className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-emerald-50 file:text-barecks-green hover:file:bg-emerald-100" />
-                </div>
-                <button type="button" onClick={submitGallery} className="px-6 py-2 bg-emerald-100 text-barecks-green font-bold rounded-xl text-sm hover:bg-emerald-200 transition-colors">
-                  Upload Gallery
-                </button>
-              </div>
-              
-              {/* Display Uploaded Gallery Images */}
-              {galleryImages.length > 0 && (
-                <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-                  {galleryImages.map((url, idx) => (
-                    <div key={idx} className="relative group h-24 rounded-xl overflow-hidden border border-gray-200 bg-gray-50">
-                      <img src={getFullImageUrl(url)} alt="Gallery" className="w-full h-full object-cover" />
-                      <button type="button" onClick={() => removeGalleryImage(idx)} className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] opacity-0 group-hover:opacity-100 transition-opacity">
-                        ✕
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <button type="submit" className="w-full py-4 bg-barecks-green text-white font-bold rounded-xl text-sm shadow-md hover:bg-emerald-800 transition-all cursor-pointer mt-4">
-              {editingId ? 'Update Article Live' : 'Publish Article Live'}
-            </button>
+        <section className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-5">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-lg font-black text-emerald-950 flex items-center gap-2">
+              {editingId ? <Pencil className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
+              {editingId ? `Edit News Article #${editingId}` : 'Publish New ECN News Article'}
+            </h2>
             {editingId && (
-              <button type="button" onClick={resetForm} className="w-full py-3 bg-gray-200 text-gray-700 font-bold rounded-xl text-sm hover:bg-gray-300 transition-all cursor-pointer">
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setNotice('');
+                  resetForm();
+                }}
+                className="text-xs font-bold text-gray-600 hover:text-gray-900 cursor-pointer"
+              >
                 Cancel Edit
               </button>
             )}
-          </form>
-        </div>
+          </div>
 
-        {/* Manage Published Articles List */}
-        <div className="bg-white p-8 rounded-3xl shadow-lg border border-gray-100">
-          <h2 className="text-xl font-black text-gray-900 mb-6">Manage Published Articles</h2>
-          {loading ? (
-            <p className="text-gray-500 text-center py-4">Loading...</p>
-          ) : articles.length === 0 ? (
-            <p className="text-gray-500 text-center py-4">No articles published yet.</p>
-          ) : (
-            <div className="space-y-4">
-              {articles.map((item) => (
-                <div key={item.id} className="flex flex-wrap sm:flex-nowrap items-center justify-between p-4 bg-gray-50 rounded-2xl border border-gray-100 gap-4">
-                  <div className="flex items-center gap-4 flex-1 min-w-0">
-                    {item.image_url && (
-                      <img src={getFullImageUrl(item.image_url)} alt={item.title} className="w-12 h-12 rounded-lg object-cover bg-gray-200 flex-shrink-0" />
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-[10px] text-barecks-green font-bold uppercase tracking-wider">{item.category} • {item.created_at}</p>
-                      <p className="text-sm font-bold text-gray-900 truncate">{item.title}</p>
-                      {item.gallery_urls && item.gallery_urls.length > 0 && (
-                        <span className="text-[10px] text-gray-400">📷 {item.gallery_urls.length} gallery images</span>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold uppercase text-gray-700 mb-1">
+                  Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  placeholder="e.g., ECN Commissions Green Hydrogen Pilot Lab"
+                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-gray-700 mb-1">
+                  Status
+                </label>
+                <select
+                  value={form.status}
+                  onChange={(e) => setForm({ ...form, status: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm bg-white"
+                >
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold uppercase text-gray-700 mb-1">
+                  Category
+                </label>
+                <input
+                  type="text"
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  placeholder="ECN Update, Commissioning, Research"
+                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-gray-700 mb-1">
+                  Primary External Link (Optional)
+                </label>
+                <input
+                  type="url"
+                  value={form.external_url}
+                  onChange={(e) => setForm({ ...form, external_url: e.target.value })}
+                  placeholder="https://energy.gov.ng/..."
+                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-gray-700 mb-1">
+                Short Summary
+              </label>
+              <textarea
+                rows={2}
+                value={form.summary}
+                onChange={(e) => setForm({ ...form, summary: e.target.value })}
+                placeholder="Brief summary shown on cards and shared with the AI chatbot..."
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-gray-700 mb-1">
+                Full Content *
+              </label>
+              <textarea
+                rows={6}
+                required
+                value={form.content}
+                onChange={(e) => setForm({ ...form, content: e.target.value })}
+                placeholder="Write the full news report..."
+                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl border border-dashed border-gray-300 bg-gray-50 space-y-2">
+                <label className="flex items-center gap-2 text-xs font-bold uppercase text-gray-700">
+                  <ImageIcon className="w-4 h-4 text-barecks-green" />
+                  Cover Photo ({coverCountInForm} / {MAX_COVER_PHOTOS} — JPG, PNG, WEBP)
+                </label>
+                <input
+                  key={`cover-${fileInputKey}`}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) =>
+                    setForm({ ...form, coverFile: e.target.files?.[0] || null })
+                  }
+                  className="block w-full text-xs text-gray-600"
+                />
+                {form.existingCoverUrl && !form.coverFile && (
+                  <p className="text-[11px] text-gray-500">
+                    Current cover photo will be kept unless you choose a replacement.
+                  </p>
+                )}
+              </div>
+
+              <div className="p-4 rounded-xl border border-dashed border-gray-300 bg-gray-50 space-y-2">
+                <label className="flex items-center gap-2 text-xs font-bold uppercase text-gray-700">
+                  <ImageIcon className="w-4 h-4 text-barecks-green" />
+                  Event Gallery Photos ({galleryCountInForm} / {MAX_GALLERY_PHOTOS} • {MAX_TOTAL_PHOTOS} max w/ cover)
+                </label>
+                <input
+                  key={`gallery-${fileInputKey}`}
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleGallerySelect}
+                  className="block w-full text-xs text-gray-600"
+                />
+              </div>
+            </div>
+
+            {form.galleryFiles.length > 0 && (
+              <div className="space-y-2 bg-emerald-50/60 p-4 rounded-xl border border-emerald-100">
+                <p className="text-xs font-bold uppercase text-emerald-900">
+                  New Gallery Captions ({form.galleryFiles.length})
+                </p>
+                {form.galleryFiles.map((file, idx) => (
+                  <div key={`${file.name}-${idx}`} className="flex flex-col sm:flex-row gap-2 items-center">
+                    <span className="text-xs text-gray-700 font-medium truncate sm:w-48">
+                      {file.name}
+                    </span>
+                    <input
+                      type="text"
+                      value={form.galleryCaptions[idx] || ''}
+                      onChange={(e) => updateGalleryCaption(idx, e.target.value)}
+                      placeholder="Optional caption..."
+                      className="flex-1 w-full px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {editingId && form.existingGallery.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-bold uppercase text-gray-700">
+                  Existing Gallery Photos (Click X to Delete)
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {form.existingGallery.map((img) => (
+                    <div
+                      key={img.id}
+                      className="relative rounded-xl overflow-hidden border border-gray-200 bg-gray-100"
+                    >
+                      <img
+                        src={img.image_path}
+                        alt={img.caption || 'Gallery item'}
+                        className="w-full h-28 object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteGalleryImage(img.id)}
+                        title="Delete photo"
+                        className="absolute top-1.5 right-1.5 p-1 rounded-full bg-red-600 text-white hover:bg-red-700 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                      {img.caption && (
+                        <p className="p-1.5 text-[10px] text-gray-700 truncate bg-white">
+                          {img.caption}
+                        </p>
                       )}
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <button onClick={() => handleEditClick(item)} className="px-4 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs font-bold transition-colors cursor-pointer">
-                      Edit
-                    </button>
-                    <button onClick={() => handleDelete(item.id)} className="px-4 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs font-bold transition-colors cursor-pointer">
-                      Delete
-                    </button>
-                  </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-1.5 text-xs font-bold uppercase text-gray-700">
+                  <LinkIcon className="w-4 h-4 text-barecks-green" /> Additional Reference Links
+                </label>
+                <button
+                  type="button"
+                  onClick={addLinkRow}
+                  className="text-xs font-bold text-barecks-green hover:underline cursor-pointer"
+                >
+                  + Add Link
+                </button>
+              </div>
+              {form.links.map((lnk, idx) => (
+                <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <input
+                    type="text"
+                    value={lnk.label}
+                    onChange={(e) => updateLinkRow(idx, 'label', e.target.value)}
+                    placeholder="Link label (e.g., Official Press Release)"
+                    className="sm:col-span-5 px-3 py-2 rounded-xl border border-gray-200 text-xs"
+                  />
+                  <input
+                    type="url"
+                    value={lnk.url}
+                    onChange={(e) => updateLinkRow(idx, 'url', e.target.value)}
+                    placeholder="https://..."
+                    className="sm:col-span-6 px-3 py-2 rounded-xl border border-gray-200 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeLinkRow(idx)}
+                    className="sm:col-span-1 px-3 py-2 rounded-xl border border-gray-200 text-gray-600 hover:text-red-600 text-xs font-bold cursor-pointer"
+                  >
+                    ×
+                  </button>
                 </div>
               ))}
             </div>
-          )}
-        </div>
 
-      </div>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-6 py-3 rounded-xl bg-barecks-green hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-sm cursor-pointer"
+            >
+              {saving
+                ? 'Saving...'
+                : editingId
+                  ? 'Update News Article'
+                  : 'Publish News Article'}
+            </button>
+          </form>
+        </section>
+
+        <section className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+          <h2 className="text-lg font-black text-emerald-950">
+            Published & Draft Articles ({articles.length})
+          </h2>
+
+          {loading ? (
+            <p className="text-sm text-gray-500">Loading articles...</p>
+          ) : articles.length === 0 ? (
+            <p className="text-sm text-gray-500">No news articles yet.</p>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {articles.map((art) => {
+                const galleryCount = Math.min(art.gallery?.length || 0, MAX_GALLERY_PHOTOS);
+                const totalCount = (art.cover_image ? 1 : 0) + galleryCount;
+
+                return (
+                  <div
+                    key={art.id}
+                    className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="flex items-start gap-4">
+                      {art.cover_image ? (
+                        <img
+                          src={art.cover_image}
+                          alt={art.title}
+                          className="w-20 h-16 rounded-xl object-cover shrink-0 border border-gray-200"
+                        />
+                      ) : (
+                        <div className="w-20 h-16 rounded-xl bg-gray-100 shrink-0 flex items-center justify-center text-xs text-gray-400">
+                          No Cover
+                        </div>
+                      )}
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              art.status === 'published'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {art.status}
+                          </span>
+                          <span className="text-[11px] font-semibold text-gray-500">
+                            {art.category} • {art.cover_image ? '1 cover' : '0 cover'} + {galleryCount}/{MAX_GALLERY_PHOTOS} gallery ({totalCount}/{MAX_TOTAL_PHOTOS} total) •{' '}
+                            {art.links?.length || 0} links
+                          </span>
+                        </div>
+                        <h3 className="font-bold text-gray-900">{art.title}</h3>
+                        {art.external_url && (
+                          <a
+                            href={art.external_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs text-barecks-green hover:underline"
+                          >
+                            External link <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => startEdit(art)}
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-xs font-bold cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteArticle(art.id)}
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-red-50 text-red-700 hover:bg-red-100 text-xs font-bold cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Delete
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </main>
     </div>
   );
 }

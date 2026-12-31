@@ -1,0 +1,13 @@
+.env
+@"
+.env
+.env.*
+!.env.example
+uploads/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+"@ | Out-File -FilePath .gitignore -Encoding utf8
+
+"# barecks-php-website" | Out-File -FilePath README.md -Encoding utf8

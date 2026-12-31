@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// ✅ Added setCurrentView so the button can trigger navigation
+// ✅ Added setCurrentView so the buttons can trigger navigation
 export default function Hero({ setCurrentView }) {
   // Array of background images from your public folder
   const images = [
@@ -45,17 +45,17 @@ export default function Hero({ setCurrentView }) {
       </div>
 
       {/* Content Layer */}
-      <div className="relative z-20 max-w-5xl mx-auto px-6 text-center text-white mt-10">
+      <div className="relative z-25 max-w-6xl mx-auto px-6 text-center text-white mt-10">
         
-        {/* Top Badge - Animates Fade In + Slight Bounce */}
+        {/* Top Badge - Made massive and wider than the H1 text block */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-barecks-green/30 border border-barecks-green/50 backdrop-blur-md text-barecks-gold text-xs font-bold uppercase tracking-widest mb-6"
+          className="inline-flex flex-col sm:flex-row items-center justify-center gap-3 px-6 py-3 rounded-2xl bg-barecks-green/40 border border-barecks-green/60 backdrop-blur-md text-barecks-gold text-sm sm:text-lg md:text-xl font-black uppercase tracking-wider mb-8 max-w-full shadow-2xl"
         >
-          <span className="w-2 h-2 rounded-full bg-barecks-gold animate-pulse"></span>
-          Energy Commission of Nigeria Flagship Initiative
+          <span className="w-3 h-3 rounded-full bg-barecks-gold animate-pulse shrink-0"></span>
+          <span className="whitespace-normal sm:whitespace-nowrap">Energy Commission of Nigeria Flagship Initiative</span>
         </motion.div>
 
         {/* Main Headline - Animates Slide Up */}
@@ -63,7 +63,7 @@ export default function Hero({ setCurrentView }) {
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.2 }}
-          className="text-4xl md:text-6xl font-black tracking-tight leading-tight mb-6"
+          className="text-3xl md:text-5xl font-black tracking-tight leading-tight mb-6"
         >
           Africa's First Purpose-Built <br />
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-barecks-gold">
@@ -76,7 +76,7 @@ export default function Hero({ setCurrentView }) {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.4 }}
-          className="text-lg md:text-xl text-gray-200 max-w-2xl mx-auto font-normal mb-10"
+          className="text-base md:text-lg text-gray-200 max-w-2xl mx-auto font-normal mb-10"
         >
           Empowering Nigeria through practical hands-on technical education, advanced green hydrogen research, and localized micro-grid solutions at CUSTECH Osara.
         </motion.p>
@@ -94,12 +94,18 @@ export default function Hero({ setCurrentView }) {
           >
             Explore Programs 
           </a>
-          <a 
-            href="#about" 
-            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 border border-white/20 text-white font-semibold backdrop-blur-md hover:bg-white/20 transition-all"
+          <button
+            type="button"
+            onClick={() => {
+              if (setCurrentView) {
+                setCurrentView('student-portal');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 border border-white/20 text-white font-semibold backdrop-blur-md hover:bg-white/20 transition-all cursor-pointer"
           >
-            Learn More
-          </a>
+            Student Portal
+          </button>
         </motion.div>
 
       </div>
