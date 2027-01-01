@@ -53,8 +53,8 @@ function b64url_decode(string $data): string {
 }
 
 function make_token(int $adminId, string $username): string {
-    $header = b64url_encode(json_encode(['alg' => 'HS256', 'typ' => 'JWT']));
-    $payload = b64url_encode(json_encode([
+    $header = b64url_encode((string)json_encode(['alg' => 'HS256', 'typ' => 'JWT']));
+    $payload = b64url_encode((string)json_encode([
         'sub' => $adminId,
         'username' => $username,
         'exp' => time() + 86400,
@@ -410,7 +410,7 @@ if ($method === 'DELETE' && $route === 'news') {
     respond(200, ['deleted' => true]);
 }
 
-// 6. POST api.php?route=chat  (Step 1: FAQ -> Step 2: Gemini + forced Google Search)
+// 6. POST api.php?route=chat  (Direct Gemini + Google Search with automatic model fallback)
 if ($method === 'POST' && $route === 'chat') {
     $raw = file_get_contents('php://input') ?: '{}';
     $input = json_decode($raw, true);
@@ -418,101 +418,32 @@ if ($method === 'POST' && $route === 'chat') {
         $input = $_POST;
     }
     $message = trim((string)($input['message'] ?? ''));
-    $forceSearch = filter_var($input['force_search'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
     if ($message === '') {
         respond(400, ['error' => 'Message is required.']);
     }
 
-    $extractKeywords = static function (string $text): array {
-        $stopWords = [
-            'what', 'is', 'are', 'the', 'a', 'an', 'of', 'in', 'on', 'at', 'to', 'for',
-            'with', 'and', 'or', 'do', 'does', 'did', 'can', 'could', 'will', 'would',
-            'should', 'how', 'who', 'where', 'when', 'why', 'which', 'tell', 'me',
-            'about', 'give', 'please', 'i', 'my', 'your', 'our', 'it', 'its', 'this',
-            'that', 'be', 'by', 'from', 'as', 'into', 'have', 'has', 'had', 'any',
-        ];
-        $clean = strtolower((string)preg_replace('/[^a-z0-9\s]+/i', ' ', $text));
-        $words = preg_split('/\s+/', $clean, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $filtered = [];
-        foreach ($words as $w) {
-            if (strlen($w) >= 2 && !in_array($w, $stopWords, true)) {
-                $filtered[] = $w;
-            }
-        }
-        return array_values(array_unique($filtered));
-    };
-
-    $userKeywords = $extractKeywords($message);
-
-    if (!$forceSearch) {
-        // STEP 1: Check faq_knowledge.php first (0 tokens used)
-        $faqFile = __DIR__ . '/faq_knowledge.php';
-        if (is_file($faqFile) && !empty($userKeywords)) {
-            $faqText = require $faqFile;
-            if (is_string($faqText)) {
-                preg_match_all('/^\d+\.\s+(.+?)\R(.*?)(?=\R\d+\.\s+|\R---|\z)/ms', $faqText, $matches, PREG_SET_ORDER);
-
-                $bestScore = 0.0;
-                $bestAnswer = '';
-                $bestQuestion = '';
-
-                foreach ($matches as $m) {
-                    $qText = trim($m[1]);
-                    $aText = trim($m[2]);
-                    if ($qText === '' || $aText === '') continue;
-
-                    $qKeywords = $extractKeywords($qText);
-                    if (empty($qKeywords)) continue;
-
-                    $hits = count(array_intersect($userKeywords, $qKeywords));
-                    if ($hits === 0) continue;
-
-                    $userCoverage = $hits / count($userKeywords);
-                    $qCoverage = $hits / count($qKeywords);
-                    $score = ($userCoverage * 0.65) + ($qCoverage * 0.35);
-
-                    if (str_contains(strtolower($qText), strtolower($message))) {
-                        $score = 1.0;
-                    }
-
-                    if ($score > $bestScore) {
-                        $bestScore = $score;
-                        $bestAnswer = $aText;
-                        $bestQuestion = $qText;
-                    }
-                }
-
-                if ($bestScore >= 0.50 && $bestAnswer !== '') {
-                    respond(200, [
-                        'reply' => $bestAnswer,
-                        'source_type' => 'faq',
-                        'matched_faq' => $bestQuestion,
-                        'model' => 'local-faq',
-                        'search_enabled' => false,
-                        'sources' => [],
-                    ]);
-                }
-            }
-        }
-    }
-
-    // STEP 2: Call Gemini + Google Search (only when FAQ misses, or force_search=true)
     $apiKey = env_value('GEMINI_API_KEY', '');
     if ($apiKey === '') {
         respond(500, ['error' => 'GEMINI_API_KEY is not configured on the server.']);
     }
 
-    $primaryModel = env_value('GEMINI_MODEL', 'gemini-3.5-flash-lite');
-    $fallbackModel = env_value('GEMINI_FALLBACK_MODEL', 'gemini-3.8-flash');
+    $primaryModel = trim(env_value('GEMINI_MODEL', 'gemini-3.5-flash-lite'));
+    $fallbackModel = trim(env_value('GEMINI_FALLBACK_MODEL', 'gemini-3.8-flash'));
     $enableSearch = filter_var(env_value('GEMINI_ENABLE_SEARCH', 'true'), FILTER_VALIDATE_BOOLEAN);
 
+    $modelChain = array_values(array_unique(array_filter(
+        [$primaryModel, $fallbackModel],
+        static fn(string $m): bool => $m !== ''
+    )));
+
     $systemInstruction = <<<TEXT
-You are the official AI assistant for BARECKS (Barefoot Renewable Energy College, CUSTECH Osara, Kogi State, Nigeria) and the Energy Commission of Nigeria (ECN).
+You are the official AI assistant for BARECKS (Barefoot Renewable Energy College, CUSTECH Osara, Kogi State, Nigeria — https://www.barecks.energy.gov.ng) and the Energy Commission of Nigeria (ECN — https://energy.gov.ng).
 Rules:
-1. Only answer questions related to BARECKS, ECN, renewable energy, leadership, programs, admissions, or partnerships. Politely decline unrelated topics.
-2. Always use Google Search to cross-check and verify facts (names, dates, titles, news, policies) before answering to avoid wrong or outdated information.
-3. Keep answers clear, concise, and factual.
+1. Only answer questions related to BARECKS, ECN, renewable energy, leadership, programs, admissions, news, or partnerships. Politely decline unrelated topics.
+2. Always use Google Search to verify facts (names, dates, titles, news, policies) before answering to avoid wrong or outdated information.
+3. Prioritize official sources such as energy.gov.ng and barecks.energy.gov.ng when available.
+4. Keep answers clear, concise, and factual.
 TEXT;
 
     $callGemini = static function (string $model) use ($apiKey, $systemInstruction, $message, $enableSearch): array {
@@ -542,7 +473,7 @@ TEXT;
                 'x-goog-api-key: ' . $apiKey,
             ],
             CURLOPT_POSTFIELDS => json_encode($payload),
-            CURLOPT_TIMEOUT => 20,
+            CURLOPT_TIMEOUT => 30,
         ]);
 
         $body = curl_exec($ch);
@@ -589,19 +520,36 @@ TEXT;
         return ['ok' => true, 'reply' => $reply, 'model' => $model, 'sources' => $sources];
     };
 
-    $result = $callGemini($primaryModel);
-    if (!$result['ok'] && $fallbackModel !== '' && $fallbackModel !== $primaryModel) {
-        $result = $callGemini($fallbackModel);
+    $attempts = [];
+    $result = null;
+
+    foreach ($modelChain as $candidateModel) {
+        $attempt = $callGemini($candidateModel);
+        if ($attempt['ok']) {
+            $result = $attempt;
+            break;
+        }
+        $attempts[] = [
+            'model' => $candidateModel,
+            'status' => $attempt['status'] ?? 502,
+            'error' => $attempt['error'] ?? 'Unknown error',
+        ];
     }
 
-    if (!$result['ok']) {
-        respond(502, ['error' => $result['error']]);
+    if ($result === null) {
+        $lastAttempt = end($attempts) ?: ['error' => 'All configured Gemini models failed.'];
+        respond(502, [
+            'error' => $lastAttempt['error'],
+            'attempts' => $attempts,
+        ]);
     }
 
     respond(200, [
         'reply' => $result['reply'],
         'source_type' => 'gemini',
         'model' => $result['model'],
+        'fallback_used' => count($attempts) > 0,
+        'attempts' => $attempts,
         'search_enabled' => $enableSearch,
         'sources' => $result['sources'],
     ]);
